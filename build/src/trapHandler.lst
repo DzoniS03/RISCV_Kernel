@@ -1,0 +1,2133 @@
+GAS LISTING /tmp/cct3UDKc.s 			page 1
+
+
+   1              		.file	"trapHandler.cpp"
+   2              		.option pic
+   3              		.option norelax
+   4              		.text
+   5              	.Ltext0:
+   6              		.section	.rodata.str1.8,"aMS",@progbits,1
+   7              		.align	3
+   8              	.LC0:
+   9 0000 556E6578 		.string	"Unexpected trap! scause="
+   9      70656374 
+   9      65642074 
+   9      72617021 
+   9      20736361 
+  10 0019 00000000 		.align	3
+  10      000000
+  11              	.LC1:
+  12 0020 20736570 		.string	" sepc="
+  12      633D00
+  13 0027 00       		.align	3
+  14              	.LC2:
+  15 0028 20737374 		.string	" sstatus="
+  15      61747573 
+  15      3D00
+  16 0032 00000000 		.align	3
+  16      0000
+  17              	.LC3:
+  18 0038 0A00     		.string	"\n"
+  19              		.text
+  20              		.align	2
+  21              		.globl	handleSupervisorTrap
+  23              	handleSupervisorTrap:
+  24              	.LFB47:
+  25              		.file 1 "src/trapHandler.cpp"
+   1:src/trapHandler.cpp **** //
+   2:src/trapHandler.cpp **** // Created by os on 6/28/26.
+   3:src/trapHandler.cpp **** //
+   4:src/trapHandler.cpp **** 
+   5:src/trapHandler.cpp **** #include "../h/mem.hpp"
+   6:src/trapHandler.cpp **** #include "../h/riscv.hpp"
+   7:src/trapHandler.cpp **** #include "../lib/console.h"
+   8:src/trapHandler.cpp **** #include "../h/tcb.hpp"
+   9:src/trapHandler.cpp **** #include "../h/print.hpp"
+  10:src/trapHandler.cpp **** 
+  11:src/trapHandler.cpp **** extern "C" void handleSupervisorTrap(Registers* registersContext) {
+  26              		.loc 1 11 67
+  27              		.cfi_startproc
+  28              	.LVL0:
+  29 0000 130101F7 		addi	sp,sp,-144
+  30              		.cfi_def_cfa_offset 144
+  31 0004 23341108 		sd	ra,136(sp)
+  32 0008 23308108 		sd	s0,128(sp)
+  33 000c 233C9106 		sd	s1,120(sp)
+  34 0010 23382107 		sd	s2,112(sp)
+  35              		.cfi_offset 1, -8
+  36              		.cfi_offset 8, -16
+  37              		.cfi_offset 9, -24
+  38              		.cfi_offset 18, -32
+GAS LISTING /tmp/cct3UDKc.s 			page 2
+
+
+  39 0014 13040109 		addi	s0,sp,144
+  40              		.cfi_def_cfa 8, 0
+  41 0018 93040500 		mv	s1,a0
+  12:src/trapHandler.cpp ****     uint64 volatile scause = Riscv::r_scause();
+  42              		.loc 1 12 5
+  43              	.LBB47:
+  44              	.LBB48:
+  45              		.file 2 "src/../h/riscv.hpp"
+   1:src/../h/riscv.hpp **** //
+   2:src/../h/riscv.hpp **** // Created by marko on 20.4.22..
+   3:src/../h/riscv.hpp **** //
+   4:src/../h/riscv.hpp **** 
+   5:src/../h/riscv.hpp **** #ifndef PROJECT_BASE_RISCV_HPP
+   6:src/../h/riscv.hpp **** #define PROJECT_BASE_RISCV_HPP
+   7:src/../h/riscv.hpp **** 
+   8:src/../h/riscv.hpp **** #include "../lib/hw.h"
+   9:src/../h/riscv.hpp **** 
+  10:src/../h/riscv.hpp **** class Riscv {
+  11:src/../h/riscv.hpp **** public:
+  12:src/../h/riscv.hpp **** 
+  13:src/../h/riscv.hpp ****     // pop sstatus.spp and sstatus.spie bits (has to be a non inline function)
+  14:src/../h/riscv.hpp ****     static void popSppSpie();
+  15:src/../h/riscv.hpp **** 
+  16:src/../h/riscv.hpp ****     // read register scause
+  17:src/../h/riscv.hpp ****     static uint64 r_scause();
+  18:src/../h/riscv.hpp **** 
+  19:src/../h/riscv.hpp ****     // write register scause
+  20:src/../h/riscv.hpp ****     static void w_scause(uint64 scause);
+  21:src/../h/riscv.hpp **** 
+  22:src/../h/riscv.hpp ****     // read register sepc
+  23:src/../h/riscv.hpp ****     static uint64 r_sepc();
+  24:src/../h/riscv.hpp **** 
+  25:src/../h/riscv.hpp ****     // write register sepc
+  26:src/../h/riscv.hpp ****     static void w_sepc(uint64 sepc);
+  27:src/../h/riscv.hpp **** 
+  28:src/../h/riscv.hpp ****     // read register stvec
+  29:src/../h/riscv.hpp ****     static uint64 r_stvec();
+  30:src/../h/riscv.hpp **** 
+  31:src/../h/riscv.hpp ****     // write register stvec
+  32:src/../h/riscv.hpp ****     static void w_stvec(uint64 stvec);
+  33:src/../h/riscv.hpp **** 
+  34:src/../h/riscv.hpp ****     // read register stval
+  35:src/../h/riscv.hpp ****     static uint64 r_stval();
+  36:src/../h/riscv.hpp **** 
+  37:src/../h/riscv.hpp ****     // write register stval
+  38:src/../h/riscv.hpp ****     static void w_stval(uint64 stval);
+  39:src/../h/riscv.hpp **** 
+  40:src/../h/riscv.hpp ****     enum BitMaskSip
+  41:src/../h/riscv.hpp ****     {
+  42:src/../h/riscv.hpp ****         SIP_SSIP = (1 << 1),
+  43:src/../h/riscv.hpp ****         SIP_STIP = (1 << 5),
+  44:src/../h/riscv.hpp ****         SIP_SEIP = (1 << 9),
+  45:src/../h/riscv.hpp ****     };
+  46:src/../h/riscv.hpp **** 
+  47:src/../h/riscv.hpp ****     // mask set register sip
+  48:src/../h/riscv.hpp ****     static void ms_sip(uint64 mask);
+  49:src/../h/riscv.hpp **** 
+GAS LISTING /tmp/cct3UDKc.s 			page 3
+
+
+  50:src/../h/riscv.hpp ****     // mask clear register sip
+  51:src/../h/riscv.hpp ****     static void mc_sip(uint64 mask);
+  52:src/../h/riscv.hpp **** 
+  53:src/../h/riscv.hpp ****     // read register sip
+  54:src/../h/riscv.hpp ****     static uint64 r_sip();
+  55:src/../h/riscv.hpp **** 
+  56:src/../h/riscv.hpp ****     // write register sip
+  57:src/../h/riscv.hpp ****     static void w_sip(uint64 sip);
+  58:src/../h/riscv.hpp **** 
+  59:src/../h/riscv.hpp ****     enum BitMaskSie
+  60:src/../h/riscv.hpp ****     {
+  61:src/../h/riscv.hpp ****         SIE_SSIE = (1 << 1),
+  62:src/../h/riscv.hpp ****         SIE_STIE = (1 << 5),
+  63:src/../h/riscv.hpp ****         SIE_SEIE = (1 << 9),
+  64:src/../h/riscv.hpp ****     };
+  65:src/../h/riscv.hpp **** 
+  66:src/../h/riscv.hpp ****     // mask set register sie
+  67:src/../h/riscv.hpp ****     static void ms_sie(uint64 mask);
+  68:src/../h/riscv.hpp **** 
+  69:src/../h/riscv.hpp ****     // mask clear register sie
+  70:src/../h/riscv.hpp ****     static void mc_sie(uint64 mask);
+  71:src/../h/riscv.hpp **** 
+  72:src/../h/riscv.hpp ****     enum BitMaskSstatus
+  73:src/../h/riscv.hpp ****     {
+  74:src/../h/riscv.hpp ****         SSTATUS_SIE = (1 << 1),
+  75:src/../h/riscv.hpp ****         SSTATUS_SPIE = (1 << 5),
+  76:src/../h/riscv.hpp ****         SSTATUS_SPP = (1 << 8),
+  77:src/../h/riscv.hpp ****     };
+  78:src/../h/riscv.hpp **** 
+  79:src/../h/riscv.hpp ****     // mask set register sstatus
+  80:src/../h/riscv.hpp ****     static void ms_sstatus(uint64 mask);
+  81:src/../h/riscv.hpp **** 
+  82:src/../h/riscv.hpp ****     // mask clear register sstatus
+  83:src/../h/riscv.hpp ****     static void mc_sstatus(uint64 mask);
+  84:src/../h/riscv.hpp **** 
+  85:src/../h/riscv.hpp ****     // read register sstatus
+  86:src/../h/riscv.hpp ****     static uint64 r_sstatus();
+  87:src/../h/riscv.hpp **** 
+  88:src/../h/riscv.hpp ****     // write register sstatus
+  89:src/../h/riscv.hpp ****     static void w_sstatus(uint64 sstatus);
+  90:src/../h/riscv.hpp **** 
+  91:src/../h/riscv.hpp ****     // supervisor trap
+  92:src/../h/riscv.hpp ****     // static void supervisorTrap();
+  93:src/../h/riscv.hpp **** 
+  94:src/../h/riscv.hpp **** private:
+  95:src/../h/riscv.hpp **** 
+  96:src/../h/riscv.hpp ****     // supervisor trap handler
+  97:src/../h/riscv.hpp ****     // static void handleSupervisorTrap();
+  98:src/../h/riscv.hpp **** };
+  99:src/../h/riscv.hpp **** 
+ 100:src/../h/riscv.hpp **** inline uint64 Riscv::r_scause()
+ 101:src/../h/riscv.hpp **** {
+ 102:src/../h/riscv.hpp ****     uint64 volatile scause;
+  46              		.loc 2 102 5
+ 103:src/../h/riscv.hpp ****     __asm__ volatile ("csrr %[scause], scause" : [scause] "=r"(scause));
+  47              		.loc 2 103 5
+  48              		.loc 2 103 72 is_stmt 0
+GAS LISTING /tmp/cct3UDKc.s 			page 4
+
+
+  49              	#APP
+  50              	# 103 "src/../h/riscv.hpp" 1
+ 104              	    return scause;
+  51              		csrr a5, scause
+  52              	# 0 "" 2
+  53              	#NO_APP
+  54 0020 2330F4FA 		sd	a5,-96(s0)
+  55              		.loc 2 104 5 is_stmt 1
+  56              		.loc 2 104 12 is_stmt 0
+  57 0024 833704FA 		ld	a5,-96(s0)
+  58              	.LBE48:
+  59              	.LBE47:
+  60              		.loc 1 12 46
+  61 0028 233CF4FC 		sd	a5,-40(s0)
+  13:src/trapHandler.cpp **** 
+  14:src/trapHandler.cpp ****     if (scause == 0x0000000000000008UL || scause == 0x0000000000000009UL) {
+  62              		.loc 1 14 5 is_stmt 1
+  63              	.LBB49:
+  64              		.loc 1 14 16 is_stmt 0
+  65 002c 033784FD 		ld	a4,-40(s0)
+  66              		.loc 1 14 40
+  67 0030 93078000 		li	a5,8
+  68 0034 6308F70C 		beq	a4,a5,.L2
+  69              		.loc 1 14 50 discriminator 2
+  70 0038 033784FD 		ld	a4,-40(s0)
+  71              		.loc 1 14 40 discriminator 2
+  72 003c 93079000 		li	a5,9
+  73 0040 6302F70C 		beq	a4,a5,.L2
+  74              	.LBE49:
+  15:src/trapHandler.cpp ****         // interrupt: nope, cause: environment call from S-mode (9)
+  16:src/trapHandler.cpp ****         uint64 volatile sepc = Riscv::r_sepc() + 4;
+  17:src/trapHandler.cpp ****         uint64 volatile sstatus = Riscv::r_sstatus();
+  18:src/trapHandler.cpp **** 
+  19:src/trapHandler.cpp ****         uint64 op_code = registersContext->a0;
+  20:src/trapHandler.cpp ****         // kprintInteger(op_code);
+  21:src/trapHandler.cpp ****         // kprintString("|");
+  22:src/trapHandler.cpp **** 
+  23:src/trapHandler.cpp ****         switch (op_code) {
+  24:src/trapHandler.cpp ****             // void* mem_alloc(size_t size)
+  25:src/trapHandler.cpp ****             case 0x01: {
+  26:src/trapHandler.cpp ****                 uint64 ret = (uint64) MemoryAllocator::mem_alloc(registersContext->a1 * MEM_BLOCK_S
+  27:src/trapHandler.cpp ****                 registersContext->a0 = ret;
+  28:src/trapHandler.cpp ****                 break;
+  29:src/trapHandler.cpp ****             }
+  30:src/trapHandler.cpp ****             // int mem_free(void* ptr)
+  31:src/trapHandler.cpp ****             case 0x02: {
+  32:src/trapHandler.cpp ****                 uint64 ret = MemoryAllocator::mem_free((void*) registersContext->a1);
+  33:src/trapHandler.cpp ****                 registersContext->a0 = ret;
+  34:src/trapHandler.cpp ****                 break;
+  35:src/trapHandler.cpp ****             }
+  36:src/trapHandler.cpp ****             // int thread_create (thread_t* handle, void(start_routine)(void*), void* arg);
+  37:src/trapHandler.cpp ****             case 0x11: {
+  38:src/trapHandler.cpp ****                 TCB** handle = (TCB**) registersContext->a1;
+  39:src/trapHandler.cpp ****                 *handle = TCB::createThread((TCB::Body) registersContext->a2, (void*) registersCont
+  40:src/trapHandler.cpp ****                 if (*handle == nullptr) registersContext->a0 = -1;
+  41:src/trapHandler.cpp ****                 else registersContext->a0 = 0;
+  42:src/trapHandler.cpp ****                 break;
+GAS LISTING /tmp/cct3UDKc.s 			page 5
+
+
+  43:src/trapHandler.cpp ****             }
+  44:src/trapHandler.cpp ****             // int thread_exit()
+  45:src/trapHandler.cpp ****             case 0x12: {
+  46:src/trapHandler.cpp ****                 TCB::running->setFinished(true);
+  47:src/trapHandler.cpp ****                 TCB::timeSliceCounter = 0;
+  48:src/trapHandler.cpp ****                 TCB::dispatch();
+  49:src/trapHandler.cpp ****                 break;
+  50:src/trapHandler.cpp ****             }
+  51:src/trapHandler.cpp ****             // void thread_dispatch()
+  52:src/trapHandler.cpp ****             case 0x13: {
+  53:src/trapHandler.cpp ****                 TCB::timeSliceCounter = 0;
+  54:src/trapHandler.cpp ****                 TCB::dispatch();
+  55:src/trapHandler.cpp ****                 break;
+  56:src/trapHandler.cpp ****             }
+  57:src/trapHandler.cpp ****             // int sem_open(sem_t* handle, unsigned init)
+  58:src/trapHandler.cpp ****             case 0x21: {
+  59:src/trapHandler.cpp ****                 Sem** handle = (Sem**) registersContext->a1;
+  60:src/trapHandler.cpp ****                 *handle = Sem::open((unsigned) registersContext->a2);
+  61:src/trapHandler.cpp ****                 if (*handle == nullptr) registersContext->a0 = -1;
+  62:src/trapHandler.cpp ****                 else registersContext->a0 = 0;
+  63:src/trapHandler.cpp ****                 break;
+  64:src/trapHandler.cpp ****             }
+  65:src/trapHandler.cpp ****             // int sem_close(sem_t handle)
+  66:src/trapHandler.cpp ****             case 0x22: {
+  67:src/trapHandler.cpp ****                 uint64 ret = (uint64) ((Sem*) registersContext->a1)->close();
+  68:src/trapHandler.cpp ****                 registersContext->a0 = ret;
+  69:src/trapHandler.cpp ****                 break;
+  70:src/trapHandler.cpp ****             }
+  71:src/trapHandler.cpp ****             // int sem_wait(sem_t handle)
+  72:src/trapHandler.cpp ****             case 0x23: {
+  73:src/trapHandler.cpp ****                 uint64 ret = (uint64) ((Sem*) registersContext->a1)->wait();
+  74:src/trapHandler.cpp ****                 registersContext->a0 = ret;
+  75:src/trapHandler.cpp ****                 break;
+  76:src/trapHandler.cpp ****             }
+  77:src/trapHandler.cpp ****             // int sem_signal(sem_t handle)
+  78:src/trapHandler.cpp ****             case 0x24: {
+  79:src/trapHandler.cpp ****                 uint64 ret = (uint64) ((Sem*) registersContext->a1)->signal();
+  80:src/trapHandler.cpp ****                 registersContext->a0 = ret;
+  81:src/trapHandler.cpp ****                 break;
+  82:src/trapHandler.cpp ****             }
+  83:src/trapHandler.cpp ****             // int sem_wait_n(sem_t handle, unsigned n)
+  84:src/trapHandler.cpp ****             case 0x25: {
+  85:src/trapHandler.cpp ****                 unsigned n = (unsigned) registersContext->a2;
+  86:src/trapHandler.cpp ****                 uint64 ret = (uint64) ((Sem*) registersContext->a1)->wait_n(n);
+  87:src/trapHandler.cpp ****                 registersContext->a0 = ret;
+  88:src/trapHandler.cpp ****                 break;
+  89:src/trapHandler.cpp ****             }
+  90:src/trapHandler.cpp ****             // int sem_signal_n(sem_t handle, unsigned n)
+  91:src/trapHandler.cpp ****             case 0x26: {
+  92:src/trapHandler.cpp ****                 unsigned n = (unsigned) registersContext->a2;
+  93:src/trapHandler.cpp ****                 uint64 ret = (uint64) ((Sem*) registersContext->a1)->signal_n(n);
+  94:src/trapHandler.cpp ****                 registersContext->a0 = ret;
+  95:src/trapHandler.cpp ****                 break;
+  96:src/trapHandler.cpp ****             }
+  97:src/trapHandler.cpp ****             // int time_sleep (time_t)
+  98:src/trapHandler.cpp ****             case 0x31: {
+  99:src/trapHandler.cpp ****                 // TODO: will implement someday, hopefully
+GAS LISTING /tmp/cct3UDKc.s 			page 6
+
+
+ 100:src/trapHandler.cpp ****                 break;
+ 101:src/trapHandler.cpp ****             }
+ 102:src/trapHandler.cpp ****             // char getc()
+ 103:src/trapHandler.cpp ****             case 0x41: {
+ 104:src/trapHandler.cpp ****                 // Riscv::mc_sie(Riscv::SIE_SSIE);
+ 105:src/trapHandler.cpp ****                 registersContext->a0 = (uint64) __getc();
+ 106:src/trapHandler.cpp ****                 // Riscv::ms_sie(Riscv::SIE_SSIE);
+ 107:src/trapHandler.cpp ****                 break;
+ 108:src/trapHandler.cpp ****             }
+ 109:src/trapHandler.cpp ****             // void putc(char c)
+ 110:src/trapHandler.cpp ****             case 0x42: {
+ 111:src/trapHandler.cpp ****                 __putc((char) registersContext->a1);
+ 112:src/trapHandler.cpp ****                 break;
+ 113:src/trapHandler.cpp ****             }
+ 114:src/trapHandler.cpp ****             // int get_thread_id()
+ 115:src/trapHandler.cpp ****             case 0x50: {
+ 116:src/trapHandler.cpp ****                 registersContext->a0 = (uint64) TCB::getMyID();
+ 117:src/trapHandler.cpp ****                 TCB::dispatch();
+ 118:src/trapHandler.cpp ****                 break;
+ 119:src/trapHandler.cpp ****             }
+ 120:src/trapHandler.cpp ****             // void thread_join(thread_t handle)
+ 121:src/trapHandler.cpp ****             case 0x51: {
+ 122:src/trapHandler.cpp ****                 TCB::join((TCB*) registersContext->a1);
+ 123:src/trapHandler.cpp ****                 TCB::dispatch();
+ 124:src/trapHandler.cpp ****                 break;
+ 125:src/trapHandler.cpp ****             }
+ 126:src/trapHandler.cpp ****             // nothing ever happens ;-;
+ 127:src/trapHandler.cpp ****             default: {
+ 128:src/trapHandler.cpp ****                 break;
+ 129:src/trapHandler.cpp ****             }
+ 130:src/trapHandler.cpp ****         }
+ 131:src/trapHandler.cpp **** 
+ 132:src/trapHandler.cpp ****         Riscv::w_sstatus(sstatus);
+ 133:src/trapHandler.cpp ****         Riscv::w_sepc(sepc);
+ 134:src/trapHandler.cpp ****     } else if (scause == 0x8000000000000001UL) {
+  75              		.loc 1 134 12 is_stmt 1
+  76              	.LBB96:
+  77              	.LBB50:
+  78              		.loc 1 134 23 is_stmt 0
+  79 0044 033784FD 		ld	a4,-40(s0)
+  80              		.loc 1 134 12
+  81 0048 9307F0FF 		li	a5,-1
+  82 004c 9397F703 		slli	a5,a5,63
+  83 0050 93871700 		addi	a5,a5,1
+  84 0054 6308F72A 		beq	a4,a5,.L28
+  85              	.LBE50:
+  86              	.LBE96:
+ 135:src/trapHandler.cpp ****         // interrupt: yes, cause code: supervisor software interrupt (timer)
+ 136:src/trapHandler.cpp ****         Riscv::mc_sip(Riscv::SIP_SSIP);
+ 137:src/trapHandler.cpp ****         // TCB::timeSliceCounter++;
+ 138:src/trapHandler.cpp ****         // if (TCB::timeSliceCounter >= TCB::running->getTimeSlice()) {
+ 139:src/trapHandler.cpp ****         //    uint64 volatile sepc = Riscv::r_sepc();
+ 140:src/trapHandler.cpp ****         //    uint64 volatile sstatus = Riscv::r_sstatus();
+ 141:src/trapHandler.cpp ****         //    TCB::timeSliceCounter = 0;
+ 142:src/trapHandler.cpp ****         //    TCB::dispatch();
+ 143:src/trapHandler.cpp ****         //    Riscv::w_sstatus(sstatus);
+ 144:src/trapHandler.cpp ****         //    Riscv::w_sepc(sepc);
+GAS LISTING /tmp/cct3UDKc.s 			page 7
+
+
+ 145:src/trapHandler.cpp ****         // }
+ 146:src/trapHandler.cpp ****     } else if (scause == 0x8000000000000009UL) {
+  87              		.loc 1 146 12 is_stmt 1
+  88              	.LBB97:
+  89              	.LBB69:
+  90              	.LBB51:
+  91              		.loc 1 146 23 is_stmt 0
+  92 0058 033784FD 		ld	a4,-40(s0)
+  93              		.loc 1 146 12
+  94 005c 9307F0FF 		li	a5,-1
+  95 0060 9397F703 		slli	a5,a5,63
+  96 0064 93879700 		addi	a5,a5,9
+  97 0068 6304F72A 		beq	a4,a5,.L29
+  98              	.LBB52:
+ 147:src/trapHandler.cpp ****         // interrupt: yes, cause code: supervisor external interrupt (console)
+ 148:src/trapHandler.cpp ****         uint64 volatile sepc = Riscv::r_sepc();
+ 149:src/trapHandler.cpp ****         uint64 volatile sstatus = Riscv::r_sstatus();
+ 150:src/trapHandler.cpp ****         console_handler();
+ 151:src/trapHandler.cpp ****         Riscv::w_sstatus(sstatus);
+ 152:src/trapHandler.cpp ****         Riscv::w_sepc(sepc);
+ 153:src/trapHandler.cpp ****     } else {
+ 154:src/trapHandler.cpp ****         uint64 volatile sepc = Riscv::r_sepc();
+  99              		.loc 1 154 9 is_stmt 1
+ 100              	.LBB53:
+ 101              	.LBB54:
+ 105:src/../h/riscv.hpp **** }
+ 106:src/../h/riscv.hpp **** 
+ 107:src/../h/riscv.hpp **** inline void Riscv::w_scause(uint64 scause)
+ 108:src/../h/riscv.hpp **** {
+ 109:src/../h/riscv.hpp ****     __asm__ volatile ("csrw scause, %[scause]" : : [scause] "r"(scause));
+ 110:src/../h/riscv.hpp **** }
+ 111:src/../h/riscv.hpp **** 
+ 112:src/../h/riscv.hpp **** inline uint64 Riscv::r_sepc()
+ 113:src/../h/riscv.hpp **** {
+ 114:src/../h/riscv.hpp ****     uint64 volatile sepc;
+ 102              		.loc 2 114 5
+ 115:src/../h/riscv.hpp ****     __asm__ volatile ("csrr %[sepc], sepc" : [sepc] "=r"(sepc));
+ 103              		.loc 2 115 5
+ 104              		.loc 2 115 64 is_stmt 0
+ 105              	#APP
+ 106              	# 115 "src/../h/riscv.hpp" 1
+ 116              	    return sepc;
+ 107              		csrr a5, sepc
+ 108              	# 0 "" 2
+ 109              	#NO_APP
+ 110 0070 2338F4FC 		sd	a5,-48(s0)
+ 111              		.loc 2 116 5 is_stmt 1
+ 112              		.loc 2 116 12 is_stmt 0
+ 113 0074 833704FD 		ld	a5,-48(s0)
+ 114              	.LBE54:
+ 115              	.LBE53:
+ 116              		.loc 1 154 46
+ 117 0078 2338F4F8 		sd	a5,-112(s0)
+ 155:src/trapHandler.cpp ****         uint64 volatile sstatus = Riscv::r_sstatus();
+ 118              		.loc 1 155 9 is_stmt 1
+ 119              	.LBB55:
+ 120              	.LBB56:
+GAS LISTING /tmp/cct3UDKc.s 			page 8
+
+
+ 117:src/../h/riscv.hpp **** }
+ 118:src/../h/riscv.hpp **** 
+ 119:src/../h/riscv.hpp **** inline void Riscv::w_sepc(uint64 sepc)
+ 120:src/../h/riscv.hpp **** {
+ 121:src/../h/riscv.hpp ****     __asm__ volatile ("csrw sepc, %[sepc]" : : [sepc] "r"(sepc));
+ 122:src/../h/riscv.hpp **** }
+ 123:src/../h/riscv.hpp **** 
+ 124:src/../h/riscv.hpp **** inline uint64 Riscv::r_stvec()
+ 125:src/../h/riscv.hpp **** {
+ 126:src/../h/riscv.hpp ****     uint64 volatile stvec;
+ 127:src/../h/riscv.hpp ****     __asm__ volatile ("csrr %[stvec], stvec" : [stvec] "=r"(stvec));
+ 128:src/../h/riscv.hpp ****     return stvec;
+ 129:src/../h/riscv.hpp **** }
+ 130:src/../h/riscv.hpp **** 
+ 131:src/../h/riscv.hpp **** inline void Riscv::w_stvec(uint64 stvec)
+ 132:src/../h/riscv.hpp **** {
+ 133:src/../h/riscv.hpp ****     __asm__ volatile ("csrw stvec, %[stvec]" : : [stvec] "r"(stvec));
+ 134:src/../h/riscv.hpp **** }
+ 135:src/../h/riscv.hpp **** 
+ 136:src/../h/riscv.hpp **** inline uint64 Riscv::r_stval()
+ 137:src/../h/riscv.hpp **** {
+ 138:src/../h/riscv.hpp ****     uint64 volatile stval;
+ 139:src/../h/riscv.hpp ****     __asm__ volatile ("csrr %[stval], stval" : [stval] "=r"(stval));
+ 140:src/../h/riscv.hpp ****     return stval;
+ 141:src/../h/riscv.hpp **** }
+ 142:src/../h/riscv.hpp **** 
+ 143:src/../h/riscv.hpp **** inline void Riscv::w_stval(uint64 stval)
+ 144:src/../h/riscv.hpp **** {
+ 145:src/../h/riscv.hpp ****     __asm__ volatile ("csrw stval, %[stval]" : : [stval] "r"(stval));
+ 146:src/../h/riscv.hpp **** }
+ 147:src/../h/riscv.hpp **** 
+ 148:src/../h/riscv.hpp **** inline void Riscv::ms_sip(uint64 mask)
+ 149:src/../h/riscv.hpp **** {
+ 150:src/../h/riscv.hpp ****     __asm__ volatile ("csrs sip, %[mask]" : : [mask] "r"(mask));
+ 151:src/../h/riscv.hpp **** }
+ 152:src/../h/riscv.hpp **** 
+ 153:src/../h/riscv.hpp **** inline void Riscv::mc_sip(uint64 mask)
+ 154:src/../h/riscv.hpp **** {
+ 155:src/../h/riscv.hpp ****     __asm__ volatile ("csrc sip, %[mask]" : : [mask] "r"(mask));
+ 156:src/../h/riscv.hpp **** }
+ 157:src/../h/riscv.hpp **** 
+ 158:src/../h/riscv.hpp **** inline uint64 Riscv::r_sip()
+ 159:src/../h/riscv.hpp **** {
+ 160:src/../h/riscv.hpp ****     uint64 volatile sip;
+ 161:src/../h/riscv.hpp ****     __asm__ volatile ("csrr %[sip], sip" : [sip] "=r"(sip));
+ 162:src/../h/riscv.hpp ****     return sip;
+ 163:src/../h/riscv.hpp **** }
+ 164:src/../h/riscv.hpp **** 
+ 165:src/../h/riscv.hpp **** inline void Riscv::w_sip(uint64 sip)
+ 166:src/../h/riscv.hpp **** {
+ 167:src/../h/riscv.hpp ****     __asm__ volatile ("csrw sip, %[sip]" : : [sip] "r"(sip));
+ 168:src/../h/riscv.hpp **** }
+ 169:src/../h/riscv.hpp **** 
+ 170:src/../h/riscv.hpp **** inline void Riscv::ms_sie(uint64 mask)
+ 171:src/../h/riscv.hpp **** {
+ 172:src/../h/riscv.hpp ****     __asm__ volatile ("csrs sie, %[mask]" : : [mask] "r"(mask));
+ 173:src/../h/riscv.hpp **** }
+GAS LISTING /tmp/cct3UDKc.s 			page 9
+
+
+ 174:src/../h/riscv.hpp **** 
+ 175:src/../h/riscv.hpp **** inline void Riscv::mc_sie(uint64 mask)
+ 176:src/../h/riscv.hpp **** {
+ 177:src/../h/riscv.hpp ****     __asm__ volatile ("csrc sie, %[mask]" : : [mask] "r"(mask));
+ 178:src/../h/riscv.hpp **** }
+ 179:src/../h/riscv.hpp **** 
+ 180:src/../h/riscv.hpp **** inline void Riscv::ms_sstatus(uint64 mask)
+ 181:src/../h/riscv.hpp **** {
+ 182:src/../h/riscv.hpp ****     __asm__ volatile ("csrs sstatus, %[mask]" : : [mask] "r"(mask));
+ 183:src/../h/riscv.hpp **** }
+ 184:src/../h/riscv.hpp **** 
+ 185:src/../h/riscv.hpp **** inline void Riscv::mc_sstatus(uint64 mask)
+ 186:src/../h/riscv.hpp **** {
+ 187:src/../h/riscv.hpp ****     __asm__ volatile ("csrc sstatus, %[mask]" : : [mask] "r"(mask));
+ 188:src/../h/riscv.hpp **** }
+ 189:src/../h/riscv.hpp **** 
+ 190:src/../h/riscv.hpp **** inline uint64 Riscv::r_sstatus()
+ 191:src/../h/riscv.hpp **** {
+ 192:src/../h/riscv.hpp ****     uint64 volatile sstatus;
+ 121              		.loc 2 192 5
+ 193:src/../h/riscv.hpp ****     __asm__ volatile ("csrr %[sstatus], sstatus" : [sstatus] "=r"(sstatus));
+ 122              		.loc 2 193 5
+ 123              		.loc 2 193 76 is_stmt 0
+ 124              	#APP
+ 125              	# 193 "src/../h/riscv.hpp" 1
+ 194              	    return sstatus;
+ 126              		csrr a5, sstatus
+ 127              	# 0 "" 2
+ 128              	#NO_APP
+ 129 0080 2334F4FC 		sd	a5,-56(s0)
+ 130              		.loc 2 194 5 is_stmt 1
+ 131              		.loc 2 194 12 is_stmt 0
+ 132 0084 833784FC 		ld	a5,-56(s0)
+ 133              	.LBE56:
+ 134              	.LBE55:
+ 135              		.loc 1 155 52
+ 136 0088 233CF4F8 		sd	a5,-104(s0)
+ 156:src/trapHandler.cpp **** 
+ 157:src/trapHandler.cpp ****         kprintString("Unexpected trap! scause=");
+ 137              		.loc 1 157 9 is_stmt 1
+ 138              		.loc 1 157 21 is_stmt 0
+ 139 008c 17050000 		lla	a0,.LC0
+ 139      13050500 
+ 140              	.LVL1:
+ 141 0094 97000000 		call	_Z12kprintStringPKc@plt
+ 141      E7800000 
+ 142              	.LVL2:
+ 158:src/trapHandler.cpp ****         kprintInteger(scause);
+ 143              		.loc 1 158 9 is_stmt 1
+ 144              		.loc 1 158 22 is_stmt 0
+ 145 009c 033584FD 		ld	a0,-40(s0)
+ 146 00a0 97000000 		call	_Z13kprintIntegerm@plt
+ 146      E7800000 
+ 147              	.LVL3:
+ 159:src/trapHandler.cpp ****         kprintString(" sepc=");
+ 148              		.loc 1 159 9 is_stmt 1
+ 149              		.loc 1 159 21 is_stmt 0
+GAS LISTING /tmp/cct3UDKc.s 			page 10
+
+
+ 150 00a8 17050000 		lla	a0,.LC1
+ 150      13050500 
+ 151 00b0 97000000 		call	_Z12kprintStringPKc@plt
+ 151      E7800000 
+ 152              	.LVL4:
+ 160:src/trapHandler.cpp ****         kprintInteger(sepc);
+ 153              		.loc 1 160 9 is_stmt 1
+ 154              		.loc 1 160 22 is_stmt 0
+ 155 00b8 033504F9 		ld	a0,-112(s0)
+ 156 00bc 97000000 		call	_Z13kprintIntegerm@plt
+ 156      E7800000 
+ 157              	.LVL5:
+ 161:src/trapHandler.cpp ****         kprintString(" sstatus=");
+ 158              		.loc 1 161 9 is_stmt 1
+ 159              		.loc 1 161 21 is_stmt 0
+ 160 00c4 17050000 		lla	a0,.LC2
+ 160      13050500 
+ 161 00cc 97000000 		call	_Z12kprintStringPKc@plt
+ 161      E7800000 
+ 162              	.LVL6:
+ 162:src/trapHandler.cpp ****         kprintInteger(sstatus);
+ 163              		.loc 1 162 9 is_stmt 1
+ 164              		.loc 1 162 22 is_stmt 0
+ 165 00d4 033584F9 		ld	a0,-104(s0)
+ 166 00d8 97000000 		call	_Z13kprintIntegerm@plt
+ 166      E7800000 
+ 167              	.LVL7:
+ 163:src/trapHandler.cpp ****         kprintString("\n");
+ 168              		.loc 1 163 9 is_stmt 1
+ 169              		.loc 1 163 21 is_stmt 0
+ 170 00e0 17050000 		lla	a0,.LC3
+ 170      13050500 
+ 171 00e8 97000000 		call	_Z12kprintStringPKc@plt
+ 171      E7800000 
+ 172              	.LVL8:
+ 164:src/trapHandler.cpp **** 
+ 165:src/trapHandler.cpp ****         uint32 kill_code = 0x5555;
+ 173              		.loc 1 165 9 is_stmt 1
+ 166:src/trapHandler.cpp ****         uint32* end_addr = (uint32*) 0x100000;
+ 174              		.loc 1 166 9
+ 167:src/trapHandler.cpp ****         *end_addr = kill_code;
+ 175              		.loc 1 167 9
+ 176              		.loc 1 167 19 is_stmt 0
+ 177 00f0 37071000 		li	a4,1048576
+ 178 00f4 B7570000 		li	a5,20480
+ 179 00f8 9B875755 		addiw	a5,a5,1365
+ 180 00fc 2320F700 		sw	a5,0(a4)
+ 181              	.LBE52:
+ 182              	.LBE51:
+ 183              	.LBE69:
+ 184              	.LBE97:
+ 168:src/trapHandler.cpp ****     }
+ 169:src/trapHandler.cpp **** }
+ 185              		.loc 1 169 1
+ 186 0100 6F004007 		j	.L1
+ 187              	.LVL9:
+ 188              	.L2:
+GAS LISTING /tmp/cct3UDKc.s 			page 11
+
+
+ 189              	.LBB98:
+ 190              	.LBB70:
+  16:src/trapHandler.cpp ****         uint64 volatile sstatus = Riscv::r_sstatus();
+ 191              		.loc 1 16 9 is_stmt 1
+ 192              	.LBB71:
+ 193              	.LBB72:
+ 114:src/../h/riscv.hpp ****     __asm__ volatile ("csrr %[sepc], sepc" : [sepc] "=r"(sepc));
+ 194              		.loc 2 114 5
+ 115:src/../h/riscv.hpp ****     return sepc;
+ 195              		.loc 2 115 5
+ 115:src/../h/riscv.hpp ****     return sepc;
+ 196              		.loc 2 115 64 is_stmt 0
+ 197              	#APP
+ 198              	# 115 "src/../h/riscv.hpp" 1
+ 199              		csrr a5, sepc
+ 200              	# 0 "" 2
+ 201              	#NO_APP
+ 202 0108 2338F4FA 		sd	a5,-80(s0)
+ 116:src/../h/riscv.hpp **** }
+ 203              		.loc 2 116 5 is_stmt 1
+ 116:src/../h/riscv.hpp **** }
+ 204              		.loc 2 116 12 is_stmt 0
+ 205 010c 833704FB 		ld	a5,-80(s0)
+ 206              	.LBE72:
+ 207              	.LBE71:
+  16:src/trapHandler.cpp ****         uint64 volatile sstatus = Riscv::r_sstatus();
+ 208              		.loc 1 16 48
+ 209 0110 93874700 		addi	a5,a5,4
+  16:src/trapHandler.cpp ****         uint64 volatile sstatus = Riscv::r_sstatus();
+ 210              		.loc 1 16 50
+ 211 0114 2338F4F6 		sd	a5,-144(s0)
+  17:src/trapHandler.cpp **** 
+ 212              		.loc 1 17 9 is_stmt 1
+ 213              	.LBB73:
+ 214              	.LBB74:
+ 192:src/../h/riscv.hpp ****     __asm__ volatile ("csrr %[sstatus], sstatus" : [sstatus] "=r"(sstatus));
+ 215              		.loc 2 192 5
+ 193:src/../h/riscv.hpp ****     return sstatus;
+ 216              		.loc 2 193 5
+ 193:src/../h/riscv.hpp ****     return sstatus;
+ 217              		.loc 2 193 76 is_stmt 0
+ 218              	#APP
+ 219              	# 193 "src/../h/riscv.hpp" 1
+ 220              		csrr a5, sstatus
+ 221              	# 0 "" 2
+ 222              	#NO_APP
+ 223 011c 2334F4FA 		sd	a5,-88(s0)
+ 224              		.loc 2 194 5 is_stmt 1
+ 225              		.loc 2 194 12 is_stmt 0
+ 226 0120 833784FA 		ld	a5,-88(s0)
+ 227              	.LBE74:
+ 228              	.LBE73:
+  17:src/trapHandler.cpp **** 
+ 229              		.loc 1 17 52
+ 230 0124 233CF4F6 		sd	a5,-136(s0)
+  19:src/trapHandler.cpp ****         // kprintInteger(op_code);
+ 231              		.loc 1 19 9 is_stmt 1
+GAS LISTING /tmp/cct3UDKc.s 			page 12
+
+
+  19:src/trapHandler.cpp ****         // kprintInteger(op_code);
+ 232              		.loc 1 19 16 is_stmt 0
+ 233 0128 83B70405 		ld	a5,80(s1)
+ 234              	.LVL10:
+  23:src/trapHandler.cpp ****             // void* mem_alloc(size_t size)
+ 235              		.loc 1 23 9 is_stmt 1
+ 236 012c 13071005 		li	a4,81
+ 237 0130 636AF702 		bgtu	a5,a4,.L5
+ 238 0134 93972700 		slli	a5,a5,2
+ 239              	.LVL11:
+ 240 0138 17070000 		lla	a4,.L7
+ 240      13070700 
+ 241 0140 B387E700 		add	a5,a5,a4
+ 242 0144 83A70700 		lw	a5,0(a5)
+ 243 0148 B387E700 		add	a5,a5,a4
+ 244 014c 67800700 		jr	a5
+ 245              		.section	.rodata
+ 246              		.align	2
+ 247              		.align	2
+ 248              	.L7:
+ 249 0000 00000000 		.word	.L5-.L7
+ 250 0004 00000000 		.word	.L21-.L7
+ 251 0008 00000000 		.word	.L20-.L7
+ 252 000c 00000000 		.word	.L5-.L7
+ 253 0010 00000000 		.word	.L5-.L7
+ 254 0014 00000000 		.word	.L5-.L7
+ 255 0018 00000000 		.word	.L5-.L7
+ 256 001c 00000000 		.word	.L5-.L7
+ 257 0020 00000000 		.word	.L5-.L7
+ 258 0024 00000000 		.word	.L5-.L7
+ 259 0028 00000000 		.word	.L5-.L7
+ 260 002c 00000000 		.word	.L5-.L7
+ 261 0030 00000000 		.word	.L5-.L7
+ 262 0034 00000000 		.word	.L5-.L7
+ 263 0038 00000000 		.word	.L5-.L7
+ 264 003c 00000000 		.word	.L5-.L7
+ 265 0040 00000000 		.word	.L5-.L7
+ 266 0044 00000000 		.word	.L19-.L7
+ 267 0048 00000000 		.word	.L18-.L7
+ 268 004c 00000000 		.word	.L17-.L7
+ 269 0050 00000000 		.word	.L5-.L7
+ 270 0054 00000000 		.word	.L5-.L7
+ 271 0058 00000000 		.word	.L5-.L7
+ 272 005c 00000000 		.word	.L5-.L7
+ 273 0060 00000000 		.word	.L5-.L7
+ 274 0064 00000000 		.word	.L5-.L7
+ 275 0068 00000000 		.word	.L5-.L7
+ 276 006c 00000000 		.word	.L5-.L7
+ 277 0070 00000000 		.word	.L5-.L7
+ 278 0074 00000000 		.word	.L5-.L7
+ 279 0078 00000000 		.word	.L5-.L7
+ 280 007c 00000000 		.word	.L5-.L7
+ 281 0080 00000000 		.word	.L5-.L7
+ 282 0084 00000000 		.word	.L16-.L7
+ 283 0088 00000000 		.word	.L15-.L7
+ 284 008c 00000000 		.word	.L14-.L7
+ 285 0090 00000000 		.word	.L13-.L7
+GAS LISTING /tmp/cct3UDKc.s 			page 13
+
+
+ 286 0094 00000000 		.word	.L12-.L7
+ 287 0098 00000000 		.word	.L11-.L7
+ 288 009c 00000000 		.word	.L5-.L7
+ 289 00a0 00000000 		.word	.L5-.L7
+ 290 00a4 00000000 		.word	.L5-.L7
+ 291 00a8 00000000 		.word	.L5-.L7
+ 292 00ac 00000000 		.word	.L5-.L7
+ 293 00b0 00000000 		.word	.L5-.L7
+ 294 00b4 00000000 		.word	.L5-.L7
+ 295 00b8 00000000 		.word	.L5-.L7
+ 296 00bc 00000000 		.word	.L5-.L7
+ 297 00c0 00000000 		.word	.L5-.L7
+ 298 00c4 00000000 		.word	.L5-.L7
+ 299 00c8 00000000 		.word	.L5-.L7
+ 300 00cc 00000000 		.word	.L5-.L7
+ 301 00d0 00000000 		.word	.L5-.L7
+ 302 00d4 00000000 		.word	.L5-.L7
+ 303 00d8 00000000 		.word	.L5-.L7
+ 304 00dc 00000000 		.word	.L5-.L7
+ 305 00e0 00000000 		.word	.L5-.L7
+ 306 00e4 00000000 		.word	.L5-.L7
+ 307 00e8 00000000 		.word	.L5-.L7
+ 308 00ec 00000000 		.word	.L5-.L7
+ 309 00f0 00000000 		.word	.L5-.L7
+ 310 00f4 00000000 		.word	.L5-.L7
+ 311 00f8 00000000 		.word	.L5-.L7
+ 312 00fc 00000000 		.word	.L5-.L7
+ 313 0100 00000000 		.word	.L5-.L7
+ 314 0104 00000000 		.word	.L10-.L7
+ 315 0108 00000000 		.word	.L9-.L7
+ 316 010c 00000000 		.word	.L5-.L7
+ 317 0110 00000000 		.word	.L5-.L7
+ 318 0114 00000000 		.word	.L5-.L7
+ 319 0118 00000000 		.word	.L5-.L7
+ 320 011c 00000000 		.word	.L5-.L7
+ 321 0120 00000000 		.word	.L5-.L7
+ 322 0124 00000000 		.word	.L5-.L7
+ 323 0128 00000000 		.word	.L5-.L7
+ 324 012c 00000000 		.word	.L5-.L7
+ 325 0130 00000000 		.word	.L5-.L7
+ 326 0134 00000000 		.word	.L5-.L7
+ 327 0138 00000000 		.word	.L5-.L7
+ 328 013c 00000000 		.word	.L5-.L7
+ 329 0140 00000000 		.word	.L8-.L7
+ 330 0144 00000000 		.word	.L6-.L7
+ 331              		.text
+ 332              	.L21:
+ 333              	.LBB75:
+  25:src/trapHandler.cpp ****                 uint64 ret = (uint64) MemoryAllocator::mem_alloc(registersContext->a1 * MEM_BLOCK_S
+ 334              		.loc 1 25 13
+  25:src/trapHandler.cpp ****                 uint64 ret = (uint64) MemoryAllocator::mem_alloc(registersContext->a1 * MEM_BLOCK_S
+ 335              		.loc 1 25 24
+ 336              	.LBB76:
+  26:src/trapHandler.cpp ****                 registersContext->a0 = ret;
+ 337              		.loc 1 26 17
+  26:src/trapHandler.cpp ****                 registersContext->a0 = ret;
+ 338              		.loc 1 26 84 is_stmt 0
+GAS LISTING /tmp/cct3UDKc.s 			page 14
+
+
+ 339 0150 03B58405 		ld	a0,88(s1)
+  26:src/trapHandler.cpp ****                 registersContext->a0 = ret;
+ 340              		.loc 1 26 65
+ 341 0154 13156500 		slli	a0,a0,6
+ 342 0158 97000000 		call	_ZN15MemoryAllocator9mem_allocEm@plt
+ 342      E7800000 
+ 343              	.LVL12:
+  27:src/trapHandler.cpp ****                 break;
+ 344              		.loc 1 27 17 is_stmt 1
+  27:src/trapHandler.cpp ****                 break;
+ 345              		.loc 1 27 38 is_stmt 0
+ 346 0160 23B8A404 		sd	a0,80(s1)
+  28:src/trapHandler.cpp ****             }
+ 347              		.loc 1 28 17 is_stmt 1
+ 348              	.LVL13:
+ 349              	.L5:
+ 350              	.LBE76:
+ 351              	.LBE75:
+ 132:src/trapHandler.cpp ****         Riscv::w_sepc(sepc);
+ 352              		.loc 1 132 9
+ 132:src/trapHandler.cpp ****         Riscv::w_sepc(sepc);
+ 353              		.loc 1 132 25 is_stmt 0
+ 354 0164 833784F7 		ld	a5,-136(s0)
+ 355              	.LVL14:
+ 356              	.LBB89:
+ 357              	.LBB90:
+ 195:src/../h/riscv.hpp **** }
+ 196:src/../h/riscv.hpp **** 
+ 197:src/../h/riscv.hpp **** inline void Riscv::w_sstatus(uint64 sstatus)
+ 198:src/../h/riscv.hpp **** {
+ 199:src/../h/riscv.hpp ****     __asm__ volatile ("csrw sstatus, %[sstatus]" : : [sstatus] "r"(sstatus));
+ 358              		.loc 2 199 5 is_stmt 1
+ 359              		.loc 2 199 77 is_stmt 0
+ 360              	#APP
+ 361              	# 199 "src/../h/riscv.hpp" 1
+ 200              	}
+ 362              		csrw sstatus, a5
+ 363              	# 0 "" 2
+ 364              	.LVL15:
+ 365              	#NO_APP
+ 366              	.LBE90:
+ 367              	.LBE89:
+ 133:src/trapHandler.cpp ****     } else if (scause == 0x8000000000000001UL) {
+ 368              		.loc 1 133 9 is_stmt 1
+ 133:src/trapHandler.cpp ****     } else if (scause == 0x8000000000000001UL) {
+ 369              		.loc 1 133 22 is_stmt 0
+ 370 016c 833704F7 		ld	a5,-144(s0)
+ 371              	.LVL16:
+ 372              	.LBB91:
+ 373              	.LBB92:
+ 121:src/../h/riscv.hpp **** }
+ 374              		.loc 2 121 5 is_stmt 1
+ 121:src/../h/riscv.hpp **** }
+ 375              		.loc 2 121 65 is_stmt 0
+ 376              	#APP
+ 377              	# 121 "src/../h/riscv.hpp" 1
+ 378              		csrw sepc, a5
+GAS LISTING /tmp/cct3UDKc.s 			page 15
+
+
+ 379              	# 0 "" 2
+ 380              	.LVL17:
+ 381              	#NO_APP
+ 382              	.L1:
+ 383              	.LBE92:
+ 384              	.LBE91:
+ 385              	.LBE70:
+ 386              	.LBE98:
+ 387              		.loc 1 169 1
+ 388 0174 83308108 		ld	ra,136(sp)
+ 389              		.cfi_remember_state
+ 390              		.cfi_restore 1
+ 391 0178 03340108 		ld	s0,128(sp)
+ 392              		.cfi_restore 8
+ 393              		.cfi_def_cfa 2, 144
+ 394 017c 83348107 		ld	s1,120(sp)
+ 395              		.cfi_restore 9
+ 396              	.LVL18:
+ 397 0180 03390107 		ld	s2,112(sp)
+ 398              		.cfi_restore 18
+ 399 0184 13010109 		addi	sp,sp,144
+ 400              		.cfi_def_cfa_offset 0
+ 401 0188 67800000 		jr	ra
+ 402              	.LVL19:
+ 403              	.L20:
+ 404              		.cfi_restore_state
+ 405              	.LBB99:
+ 406              	.LBB94:
+ 407              	.LBB93:
+  31:src/trapHandler.cpp ****                 uint64 ret = MemoryAllocator::mem_free((void*) registersContext->a1);
+ 408              		.loc 1 31 13 is_stmt 1
+  31:src/trapHandler.cpp ****                 uint64 ret = MemoryAllocator::mem_free((void*) registersContext->a1);
+ 409              		.loc 1 31 24
+ 410              	.LBB77:
+  32:src/trapHandler.cpp ****                 registersContext->a0 = ret;
+ 411              		.loc 1 32 17
+  32:src/trapHandler.cpp ****                 registersContext->a0 = ret;
+ 412              		.loc 1 32 55 is_stmt 0
+ 413 018c 03B58405 		ld	a0,88(s1)
+ 414 0190 97000000 		call	_ZN15MemoryAllocator8mem_freeEPv@plt
+ 414      E7800000 
+ 415              	.LVL20:
+  33:src/trapHandler.cpp ****                 break;
+ 416              		.loc 1 33 17 is_stmt 1
+  33:src/trapHandler.cpp ****                 break;
+ 417              		.loc 1 33 38 is_stmt 0
+ 418 0198 23B8A404 		sd	a0,80(s1)
+  34:src/trapHandler.cpp ****             }
+ 419              		.loc 1 34 17 is_stmt 1
+ 420 019c 6FF09FFC 		j	.L5
+ 421              	.LVL21:
+ 422              	.L19:
+ 423              	.LBE77:
+  37:src/trapHandler.cpp ****                 TCB** handle = (TCB**) registersContext->a1;
+ 424              		.loc 1 37 13
+  37:src/trapHandler.cpp ****                 TCB** handle = (TCB**) registersContext->a1;
+ 425              		.loc 1 37 24
+GAS LISTING /tmp/cct3UDKc.s 			page 16
+
+
+ 426              	.LBB78:
+  38:src/trapHandler.cpp ****                 *handle = TCB::createThread((TCB::Body) registersContext->a2, (void*) registersCont
+ 427              		.loc 1 38 17
+  38:src/trapHandler.cpp ****                 *handle = TCB::createThread((TCB::Body) registersContext->a2, (void*) registersCont
+ 428              		.loc 1 38 58 is_stmt 0
+ 429 01a0 03B98405 		ld	s2,88(s1)
+ 430              	.LVL22:
+  39:src/trapHandler.cpp ****                 if (*handle == nullptr) registersContext->a0 = -1;
+ 431              		.loc 1 39 17 is_stmt 1
+  39:src/trapHandler.cpp ****                 if (*handle == nullptr) registersContext->a0 = -1;
+ 432              		.loc 1 39 44 is_stmt 0
+ 433 01a4 83B58406 		ld	a1,104(s1)
+ 434 01a8 03B50406 		ld	a0,96(s1)
+ 435 01ac 97000000 		call	_ZN3TCB12createThreadEPFvPvES0_@plt
+ 435      E7800000 
+ 436              	.LVL23:
+  39:src/trapHandler.cpp ****                 if (*handle == nullptr) registersContext->a0 = -1;
+ 437              		.loc 1 39 25
+ 438 01b4 2330A900 		sd	a0,0(s2)
+  40:src/trapHandler.cpp ****                 else registersContext->a0 = 0;
+ 439              		.loc 1 40 17 is_stmt 1
+ 440 01b8 63060500 		beqz	a0,.L30
+  41:src/trapHandler.cpp ****                 break;
+ 441              		.loc 1 41 22
+  41:src/trapHandler.cpp ****                 break;
+ 442              		.loc 1 41 43 is_stmt 0
+ 443 01bc 23B80404 		sd	zero,80(s1)
+ 444 01c0 6FF05FFA 		j	.L5
+ 445              	.L30:
+  40:src/trapHandler.cpp ****                 else registersContext->a0 = 0;
+ 446              		.loc 1 40 41 is_stmt 1 discriminator 1
+  40:src/trapHandler.cpp ****                 else registersContext->a0 = 0;
+ 447              		.loc 1 40 62 is_stmt 0 discriminator 1
+ 448 01c4 9307F0FF 		li	a5,-1
+ 449 01c8 23B8F404 		sd	a5,80(s1)
+ 450 01cc 6FF09FF9 		j	.L5
+ 451              	.LVL24:
+ 452              	.L18:
+ 453              	.LBE78:
+  45:src/trapHandler.cpp ****                 TCB::running->setFinished(true);
+ 454              		.loc 1 45 13 is_stmt 1
+  45:src/trapHandler.cpp ****                 TCB::running->setFinished(true);
+ 455              		.loc 1 45 24
+  46:src/trapHandler.cpp ****                 TCB::timeSliceCounter = 0;
+ 456              		.loc 1 46 17
+  46:src/trapHandler.cpp ****                 TCB::timeSliceCounter = 0;
+ 457              		.loc 1 46 42 is_stmt 0
+ 458 01d0 97070000 		la	a5,_ZN3TCB7runningE
+ 458      83B70700 
+ 459 01d8 83B70700 		ld	a5,0(a5)
+ 460              	.LVL25:
+ 461              	.LBB79:
+ 462              	.LBB80:
+ 463              		.file 3 "src/../h/tcb.hpp"
+   1:src/../h/tcb.hpp **** #ifndef PROJECT_BASE_CCB_HPP
+   2:src/../h/tcb.hpp **** #define PROJECT_BASE_CCB_HPP
+   3:src/../h/tcb.hpp **** 
+GAS LISTING /tmp/cct3UDKc.s 			page 17
+
+
+   4:src/../h/tcb.hpp **** #include "../lib/hw.h"
+   5:src/../h/tcb.hpp **** #include "../h/scheduler.hpp"
+   6:src/../h/tcb.hpp **** #include "../h/riscv.hpp"
+   7:src/../h/tcb.hpp **** #include "../h/sem.hpp"
+   8:src/../h/tcb.hpp **** 
+   9:src/../h/tcb.hpp **** extern "C" void handleSupervisorTrap(Registers* registersContext);
+  10:src/../h/tcb.hpp **** 
+  11:src/../h/tcb.hpp **** // Thread Control Block
+  12:src/../h/tcb.hpp **** class TCB {
+  13:src/../h/tcb.hpp **** public:
+  14:src/../h/tcb.hpp ****     static TCB* running;
+  15:src/../h/tcb.hpp ****     using Body = void (*)(void*);
+  16:src/../h/tcb.hpp **** 
+  17:src/../h/tcb.hpp ****     bool isFinished() const { return finished; }
+  18:src/../h/tcb.hpp ****     void setFinished(bool finished) { TCB::finished = finished; }
+ 464              		.loc 3 18 39 is_stmt 1
+ 465              		.loc 3 18 53 is_stmt 0
+ 466 01dc 13071000 		li	a4,1
+ 467 01e0 2384E702 		sb	a4,40(a5)
+ 468              	.LVL26:
+ 469              	.LBE80:
+ 470              	.LBE79:
+  47:src/trapHandler.cpp ****                 TCB::dispatch();
+ 471              		.loc 1 47 17 is_stmt 1
+  47:src/trapHandler.cpp ****                 TCB::dispatch();
+ 472              		.loc 1 47 39 is_stmt 0
+ 473 01e4 97070000 		la	a5,_ZN3TCB16timeSliceCounterE
+ 473      83B70700 
+ 474 01ec 23B00700 		sd	zero,0(a5)
+  48:src/trapHandler.cpp ****                 break;
+ 475              		.loc 1 48 17 is_stmt 1
+  48:src/trapHandler.cpp ****                 break;
+ 476              		.loc 1 48 30 is_stmt 0
+ 477 01f0 97000000 		call	_ZN3TCB8dispatchEv@plt
+ 477      E7800000 
+ 478              	.LVL27:
+  49:src/trapHandler.cpp ****             }
+ 479              		.loc 1 49 17 is_stmt 1
+ 480 01f8 6FF0DFF6 		j	.L5
+ 481              	.LVL28:
+ 482              	.L17:
+  52:src/trapHandler.cpp ****                 TCB::timeSliceCounter = 0;
+ 483              		.loc 1 52 13
+  52:src/trapHandler.cpp ****                 TCB::timeSliceCounter = 0;
+ 484              		.loc 1 52 24
+  53:src/trapHandler.cpp ****                 TCB::dispatch();
+ 485              		.loc 1 53 17
+  53:src/trapHandler.cpp ****                 TCB::dispatch();
+ 486              		.loc 1 53 39 is_stmt 0
+ 487 01fc 97070000 		la	a5,_ZN3TCB16timeSliceCounterE
+ 487      83B70700 
+ 488 0204 23B00700 		sd	zero,0(a5)
+  54:src/trapHandler.cpp ****                 break;
+ 489              		.loc 1 54 17 is_stmt 1
+  54:src/trapHandler.cpp ****                 break;
+ 490              		.loc 1 54 30 is_stmt 0
+ 491 0208 97000000 		call	_ZN3TCB8dispatchEv@plt
+GAS LISTING /tmp/cct3UDKc.s 			page 18
+
+
+ 491      E7800000 
+ 492              	.LVL29:
+  55:src/trapHandler.cpp ****             }
+ 493              		.loc 1 55 17 is_stmt 1
+ 494 0210 6FF05FF5 		j	.L5
+ 495              	.LVL30:
+ 496              	.L16:
+  58:src/trapHandler.cpp ****                 Sem** handle = (Sem**) registersContext->a1;
+ 497              		.loc 1 58 13
+  58:src/trapHandler.cpp ****                 Sem** handle = (Sem**) registersContext->a1;
+ 498              		.loc 1 58 24
+ 499              	.LBB81:
+  59:src/trapHandler.cpp ****                 *handle = Sem::open((unsigned) registersContext->a2);
+ 500              		.loc 1 59 17
+  59:src/trapHandler.cpp ****                 *handle = Sem::open((unsigned) registersContext->a2);
+ 501              		.loc 1 59 58 is_stmt 0
+ 502 0214 03B98405 		ld	s2,88(s1)
+ 503              	.LVL31:
+  60:src/trapHandler.cpp ****                 if (*handle == nullptr) registersContext->a0 = -1;
+ 504              		.loc 1 60 17 is_stmt 1
+  60:src/trapHandler.cpp ****                 if (*handle == nullptr) registersContext->a0 = -1;
+ 505              		.loc 1 60 36 is_stmt 0
+ 506 0218 03A50406 		lw	a0,96(s1)
+ 507 021c 97000000 		call	_ZN3Sem4openEj@plt
+ 507      E7800000 
+ 508              	.LVL32:
+  60:src/trapHandler.cpp ****                 if (*handle == nullptr) registersContext->a0 = -1;
+ 509              		.loc 1 60 25
+ 510 0224 2330A900 		sd	a0,0(s2)
+  61:src/trapHandler.cpp ****                 else registersContext->a0 = 0;
+ 511              		.loc 1 61 17 is_stmt 1
+ 512 0228 63060500 		beqz	a0,.L31
+  62:src/trapHandler.cpp ****                 break;
+ 513              		.loc 1 62 22
+  62:src/trapHandler.cpp ****                 break;
+ 514              		.loc 1 62 43 is_stmt 0
+ 515 022c 23B80404 		sd	zero,80(s1)
+ 516 0230 6FF05FF3 		j	.L5
+ 517              	.L31:
+  61:src/trapHandler.cpp ****                 else registersContext->a0 = 0;
+ 518              		.loc 1 61 41 is_stmt 1 discriminator 1
+  61:src/trapHandler.cpp ****                 else registersContext->a0 = 0;
+ 519              		.loc 1 61 62 is_stmt 0 discriminator 1
+ 520 0234 9307F0FF 		li	a5,-1
+ 521 0238 23B8F404 		sd	a5,80(s1)
+ 522 023c 6FF09FF2 		j	.L5
+ 523              	.LVL33:
+ 524              	.L15:
+ 525              	.LBE81:
+  66:src/trapHandler.cpp ****                 uint64 ret = (uint64) ((Sem*) registersContext->a1)->close();
+ 526              		.loc 1 66 13 is_stmt 1
+  66:src/trapHandler.cpp ****                 uint64 ret = (uint64) ((Sem*) registersContext->a1)->close();
+ 527              		.loc 1 66 24
+ 528              	.LBB82:
+  67:src/trapHandler.cpp ****                 registersContext->a0 = ret;
+ 529              		.loc 1 67 17
+  67:src/trapHandler.cpp ****                 registersContext->a0 = ret;
+GAS LISTING /tmp/cct3UDKc.s 			page 19
+
+
+ 530              		.loc 1 67 75 is_stmt 0
+ 531 0240 03B58405 		ld	a0,88(s1)
+ 532 0244 97000000 		call	_ZN3Sem5closeEv@plt
+ 532      E7800000 
+ 533              	.LVL34:
+  68:src/trapHandler.cpp ****                 break;
+ 534              		.loc 1 68 17 is_stmt 1
+  68:src/trapHandler.cpp ****                 break;
+ 535              		.loc 1 68 38 is_stmt 0
+ 536 024c 23B8A404 		sd	a0,80(s1)
+  69:src/trapHandler.cpp ****             }
+ 537              		.loc 1 69 17 is_stmt 1
+ 538 0250 6FF05FF1 		j	.L5
+ 539              	.LVL35:
+ 540              	.L14:
+ 541              	.LBE82:
+  72:src/trapHandler.cpp ****                 uint64 ret = (uint64) ((Sem*) registersContext->a1)->wait();
+ 542              		.loc 1 72 13
+  72:src/trapHandler.cpp ****                 uint64 ret = (uint64) ((Sem*) registersContext->a1)->wait();
+ 543              		.loc 1 72 24
+ 544              	.LBB83:
+  73:src/trapHandler.cpp ****                 registersContext->a0 = ret;
+ 545              		.loc 1 73 17
+  73:src/trapHandler.cpp ****                 registersContext->a0 = ret;
+ 546              		.loc 1 73 74 is_stmt 0
+ 547 0254 03B58405 		ld	a0,88(s1)
+ 548 0258 97000000 		call	_ZN3Sem4waitEv@plt
+ 548      E7800000 
+ 549              	.LVL36:
+  74:src/trapHandler.cpp ****                 break;
+ 550              		.loc 1 74 17 is_stmt 1
+  74:src/trapHandler.cpp ****                 break;
+ 551              		.loc 1 74 38 is_stmt 0
+ 552 0260 23B8A404 		sd	a0,80(s1)
+  75:src/trapHandler.cpp ****             }
+ 553              		.loc 1 75 17 is_stmt 1
+ 554 0264 6FF01FF0 		j	.L5
+ 555              	.LVL37:
+ 556              	.L13:
+ 557              	.LBE83:
+  78:src/trapHandler.cpp ****                 uint64 ret = (uint64) ((Sem*) registersContext->a1)->signal();
+ 558              		.loc 1 78 13
+  78:src/trapHandler.cpp ****                 uint64 ret = (uint64) ((Sem*) registersContext->a1)->signal();
+ 559              		.loc 1 78 24
+ 560              	.LBB84:
+  79:src/trapHandler.cpp ****                 registersContext->a0 = ret;
+ 561              		.loc 1 79 17
+  79:src/trapHandler.cpp ****                 registersContext->a0 = ret;
+ 562              		.loc 1 79 76 is_stmt 0
+ 563 0268 03B58405 		ld	a0,88(s1)
+ 564 026c 97000000 		call	_ZN3Sem6signalEv@plt
+ 564      E7800000 
+ 565              	.LVL38:
+  80:src/trapHandler.cpp ****                 break;
+ 566              		.loc 1 80 17 is_stmt 1
+  80:src/trapHandler.cpp ****                 break;
+ 567              		.loc 1 80 38 is_stmt 0
+GAS LISTING /tmp/cct3UDKc.s 			page 20
+
+
+ 568 0274 23B8A404 		sd	a0,80(s1)
+  81:src/trapHandler.cpp ****             }
+ 569              		.loc 1 81 17 is_stmt 1
+ 570 0278 6FF0DFEE 		j	.L5
+ 571              	.LVL39:
+ 572              	.L12:
+ 573              	.LBE84:
+  84:src/trapHandler.cpp ****                 unsigned n = (unsigned) registersContext->a2;
+ 574              		.loc 1 84 13
+  84:src/trapHandler.cpp ****                 unsigned n = (unsigned) registersContext->a2;
+ 575              		.loc 1 84 24
+ 576              	.LBB85:
+  85:src/trapHandler.cpp ****                 uint64 ret = (uint64) ((Sem*) registersContext->a1)->wait_n(n);
+ 577              		.loc 1 85 17
+  86:src/trapHandler.cpp ****                 registersContext->a0 = ret;
+ 578              		.loc 1 86 17
+  86:src/trapHandler.cpp ****                 registersContext->a0 = ret;
+ 579              		.loc 1 86 76 is_stmt 0
+ 580 027c 83A50406 		lw	a1,96(s1)
+ 581 0280 03B58405 		ld	a0,88(s1)
+ 582 0284 97000000 		call	_ZN3Sem6wait_nEj@plt
+ 582      E7800000 
+ 583              	.LVL40:
+  87:src/trapHandler.cpp ****                 break;
+ 584              		.loc 1 87 17 is_stmt 1
+  87:src/trapHandler.cpp ****                 break;
+ 585              		.loc 1 87 38 is_stmt 0
+ 586 028c 23B8A404 		sd	a0,80(s1)
+  88:src/trapHandler.cpp ****             }
+ 587              		.loc 1 88 17 is_stmt 1
+ 588 0290 6FF05FED 		j	.L5
+ 589              	.LVL41:
+ 590              	.L11:
+ 591              	.LBE85:
+  91:src/trapHandler.cpp ****                 unsigned n = (unsigned) registersContext->a2;
+ 592              		.loc 1 91 13
+  91:src/trapHandler.cpp ****                 unsigned n = (unsigned) registersContext->a2;
+ 593              		.loc 1 91 24
+ 594              	.LBB86:
+  92:src/trapHandler.cpp ****                 uint64 ret = (uint64) ((Sem*) registersContext->a1)->signal_n(n);
+ 595              		.loc 1 92 17
+  93:src/trapHandler.cpp ****                 registersContext->a0 = ret;
+ 596              		.loc 1 93 17
+  93:src/trapHandler.cpp ****                 registersContext->a0 = ret;
+ 597              		.loc 1 93 78 is_stmt 0
+ 598 0294 83A50406 		lw	a1,96(s1)
+ 599 0298 03B58405 		ld	a0,88(s1)
+ 600 029c 97000000 		call	_ZN3Sem8signal_nEj@plt
+ 600      E7800000 
+ 601              	.LVL42:
+  94:src/trapHandler.cpp ****                 break;
+ 602              		.loc 1 94 17 is_stmt 1
+  94:src/trapHandler.cpp ****                 break;
+ 603              		.loc 1 94 38 is_stmt 0
+ 604 02a4 23B8A404 		sd	a0,80(s1)
+  95:src/trapHandler.cpp ****             }
+ 605              		.loc 1 95 17 is_stmt 1
+GAS LISTING /tmp/cct3UDKc.s 			page 21
+
+
+ 606 02a8 6FF0DFEB 		j	.L5
+ 607              	.LVL43:
+ 608              	.L10:
+ 609              	.LBE86:
+ 103:src/trapHandler.cpp ****                 // Riscv::mc_sie(Riscv::SIE_SSIE);
+ 610              		.loc 1 103 13
+ 103:src/trapHandler.cpp ****                 // Riscv::mc_sie(Riscv::SIE_SSIE);
+ 611              		.loc 1 103 24
+ 105:src/trapHandler.cpp ****                 // Riscv::ms_sie(Riscv::SIE_SSIE);
+ 612              		.loc 1 105 17
+ 105:src/trapHandler.cpp ****                 // Riscv::ms_sie(Riscv::SIE_SSIE);
+ 613              		.loc 1 105 55 is_stmt 0
+ 614 02ac 97000000 		call	__getc@plt
+ 614      E7800000 
+ 615              	.LVL44:
+ 105:src/trapHandler.cpp ****                 // Riscv::ms_sie(Riscv::SIE_SSIE);
+ 616              		.loc 1 105 38
+ 617 02b4 23B8A404 		sd	a0,80(s1)
+ 107:src/trapHandler.cpp ****             }
+ 618              		.loc 1 107 17 is_stmt 1
+ 619 02b8 6FF0DFEA 		j	.L5
+ 620              	.LVL45:
+ 621              	.L9:
+ 110:src/trapHandler.cpp ****                 __putc((char) registersContext->a1);
+ 622              		.loc 1 110 13
+ 110:src/trapHandler.cpp ****                 __putc((char) registersContext->a1);
+ 623              		.loc 1 110 24
+ 111:src/trapHandler.cpp ****                 break;
+ 624              		.loc 1 111 17
+ 111:src/trapHandler.cpp ****                 break;
+ 625              		.loc 1 111 23 is_stmt 0
+ 626 02bc 03C58405 		lbu	a0,88(s1)
+ 627 02c0 97000000 		call	__putc@plt
+ 627      E7800000 
+ 628              	.LVL46:
+ 112:src/trapHandler.cpp ****             }
+ 629              		.loc 1 112 17 is_stmt 1
+ 630 02c8 6FF0DFE9 		j	.L5
+ 631              	.LVL47:
+ 632              	.L8:
+ 115:src/trapHandler.cpp ****                 registersContext->a0 = (uint64) TCB::getMyID();
+ 633              		.loc 1 115 13
+ 115:src/trapHandler.cpp ****                 registersContext->a0 = (uint64) TCB::getMyID();
+ 634              		.loc 1 115 24
+ 116:src/trapHandler.cpp ****                 TCB::dispatch();
+ 635              		.loc 1 116 17
+ 636              	.LBB87:
+ 637              	.LBB88:
+  19:src/../h/tcb.hpp ****     uint64 getTimeSlice() const { return timeSlice; }
+  20:src/../h/tcb.hpp ****     void block(int amount) { sem_blocked = true; semWaitAmount = amount; }
+  21:src/../h/tcb.hpp ****     void unblock() { sem_blocked = false; }
+  22:src/../h/tcb.hpp ****     bool isSemBlocked() const { return sem_blocked; }
+  23:src/../h/tcb.hpp ****     int getSemWaitAmount() const { return semWaitAmount; }
+  24:src/../h/tcb.hpp **** 
+  25:src/../h/tcb.hpp ****     static int ID;
+  26:src/../h/tcb.hpp ****     static int getMyID() { return running->myID; }
+ 638              		.loc 3 26 28
+GAS LISTING /tmp/cct3UDKc.s 			page 22
+
+
+ 639              		.loc 3 26 44 is_stmt 0
+ 640 02cc 97070000 		la	a5,_ZN3TCB7runningE
+ 640      83B70700 
+ 641 02d4 83B70700 		ld	a5,0(a5)
+ 642 02d8 83A78704 		lw	a5,72(a5)
+ 643              	.LBE88:
+ 644              	.LBE87:
+ 116:src/trapHandler.cpp ****                 TCB::dispatch();
+ 645              		.loc 1 116 38
+ 646 02dc 23B8F404 		sd	a5,80(s1)
+ 647              	.LVL48:
+ 117:src/trapHandler.cpp ****                 break;
+ 648              		.loc 1 117 17 is_stmt 1
+ 117:src/trapHandler.cpp ****                 break;
+ 649              		.loc 1 117 30 is_stmt 0
+ 650 02e0 97000000 		call	_ZN3TCB8dispatchEv@plt
+ 650      E7800000 
+ 651              	.LVL49:
+ 118:src/trapHandler.cpp ****             }
+ 652              		.loc 1 118 17 is_stmt 1
+ 653 02e8 6FF0DFE7 		j	.L5
+ 654              	.LVL50:
+ 655              	.L6:
+ 121:src/trapHandler.cpp ****                 TCB::join((TCB*) registersContext->a1);
+ 656              		.loc 1 121 13
+ 121:src/trapHandler.cpp ****                 TCB::join((TCB*) registersContext->a1);
+ 657              		.loc 1 121 24
+ 122:src/trapHandler.cpp ****                 TCB::dispatch();
+ 658              		.loc 1 122 17
+ 122:src/trapHandler.cpp ****                 TCB::dispatch();
+ 659              		.loc 1 122 26 is_stmt 0
+ 660 02ec 03B58405 		ld	a0,88(s1)
+ 661 02f0 97000000 		call	_ZN3TCB4joinEPS_@plt
+ 661      E7800000 
+ 662              	.LVL51:
+ 123:src/trapHandler.cpp ****                 break;
+ 663              		.loc 1 123 17 is_stmt 1
+ 123:src/trapHandler.cpp ****                 break;
+ 664              		.loc 1 123 30 is_stmt 0
+ 665 02f8 97000000 		call	_ZN3TCB8dispatchEv@plt
+ 665      E7800000 
+ 666              	.LVL52:
+ 124:src/trapHandler.cpp ****             }
+ 667              		.loc 1 124 17 is_stmt 1
+ 668 0300 6FF05FE6 		j	.L5
+ 669              	.L28:
+ 670              	.LBE93:
+ 671              	.LBE94:
+ 672              	.LBB95:
+ 136:src/trapHandler.cpp ****         // TCB::timeSliceCounter++;
+ 673              		.loc 1 136 9
+ 674              	.LVL53:
+ 675              	.LBB66:
+ 676              	.LBB67:
+ 155:src/../h/riscv.hpp **** }
+ 677              		.loc 2 155 5
+ 155:src/../h/riscv.hpp **** }
+GAS LISTING /tmp/cct3UDKc.s 			page 23
+
+
+ 678              		.loc 2 155 64 is_stmt 0
+ 679 0304 93072000 		li	a5,2
+ 680              	#APP
+ 681              	# 155 "src/../h/riscv.hpp" 1
+ 156:src/../h/riscv.hpp **** 
+ 682              		csrc sip, a5
+ 683              	# 0 "" 2
+ 684              		.loc 2 156 1
+ 685              	#NO_APP
+ 686 030c 6FF09FE6 		j	.L1
+ 687              	.LVL54:
+ 688              	.L29:
+ 689              	.LBE67:
+ 690              	.LBE66:
+ 691              	.LBB68:
+ 692              	.LBB57:
+ 148:src/trapHandler.cpp ****         uint64 volatile sstatus = Riscv::r_sstatus();
+ 693              		.loc 1 148 9 is_stmt 1
+ 694              	.LBB58:
+ 695              	.LBB59:
+ 114:src/../h/riscv.hpp ****     __asm__ volatile ("csrr %[sepc], sepc" : [sepc] "=r"(sepc));
+ 696              		.loc 2 114 5
+ 115:src/../h/riscv.hpp ****     return sepc;
+ 697              		.loc 2 115 5
+ 115:src/../h/riscv.hpp ****     return sepc;
+ 698              		.loc 2 115 64 is_stmt 0
+ 699              	#APP
+ 700              	# 115 "src/../h/riscv.hpp" 1
+ 701              		csrr a5, sepc
+ 702              	# 0 "" 2
+ 703              	#NO_APP
+ 704 0314 2330F4FC 		sd	a5,-64(s0)
+ 116:src/../h/riscv.hpp **** }
+ 705              		.loc 2 116 5 is_stmt 1
+ 116:src/../h/riscv.hpp **** }
+ 706              		.loc 2 116 12 is_stmt 0
+ 707 0318 833704FC 		ld	a5,-64(s0)
+ 708              	.LBE59:
+ 709              	.LBE58:
+ 148:src/trapHandler.cpp ****         uint64 volatile sstatus = Riscv::r_sstatus();
+ 710              		.loc 1 148 46
+ 711 031c 2330F4F8 		sd	a5,-128(s0)
+ 149:src/trapHandler.cpp ****         console_handler();
+ 712              		.loc 1 149 9 is_stmt 1
+ 713              	.LBB60:
+ 714              	.LBB61:
+ 192:src/../h/riscv.hpp ****     __asm__ volatile ("csrr %[sstatus], sstatus" : [sstatus] "=r"(sstatus));
+ 715              		.loc 2 192 5
+ 193:src/../h/riscv.hpp ****     return sstatus;
+ 716              		.loc 2 193 5
+ 193:src/../h/riscv.hpp ****     return sstatus;
+ 717              		.loc 2 193 76 is_stmt 0
+ 718              	#APP
+ 719              	# 193 "src/../h/riscv.hpp" 1
+ 720              		csrr a5, sstatus
+ 721              	# 0 "" 2
+ 722              	#NO_APP
+GAS LISTING /tmp/cct3UDKc.s 			page 24
+
+
+ 723 0324 233CF4FA 		sd	a5,-72(s0)
+ 194:src/../h/riscv.hpp **** }
+ 724              		.loc 2 194 5 is_stmt 1
+ 194:src/../h/riscv.hpp **** }
+ 725              		.loc 2 194 12 is_stmt 0
+ 726 0328 833784FB 		ld	a5,-72(s0)
+ 727              	.LBE61:
+ 728              	.LBE60:
+ 149:src/trapHandler.cpp ****         console_handler();
+ 729              		.loc 1 149 52
+ 730 032c 2334F4F8 		sd	a5,-120(s0)
+ 150:src/trapHandler.cpp ****         Riscv::w_sstatus(sstatus);
+ 731              		.loc 1 150 9 is_stmt 1
+ 150:src/trapHandler.cpp ****         Riscv::w_sstatus(sstatus);
+ 732              		.loc 1 150 24 is_stmt 0
+ 733 0330 97000000 		call	console_handler@plt
+ 733      E7800000 
+ 734              	.LVL55:
+ 151:src/trapHandler.cpp ****         Riscv::w_sepc(sepc);
+ 735              		.loc 1 151 9 is_stmt 1
+ 151:src/trapHandler.cpp ****         Riscv::w_sepc(sepc);
+ 736              		.loc 1 151 25 is_stmt 0
+ 737 0338 833784F8 		ld	a5,-120(s0)
+ 738              	.LVL56:
+ 739              	.LBB62:
+ 740              	.LBB63:
+ 199:src/../h/riscv.hpp **** }
+ 741              		.loc 2 199 5 is_stmt 1
+ 199:src/../h/riscv.hpp **** }
+ 742              		.loc 2 199 77 is_stmt 0
+ 743              	#APP
+ 744              	# 199 "src/../h/riscv.hpp" 1
+ 745              		csrw sstatus, a5
+ 746              	# 0 "" 2
+ 747              	.LVL57:
+ 748              	#NO_APP
+ 749              	.LBE63:
+ 750              	.LBE62:
+ 152:src/trapHandler.cpp ****     } else {
+ 751              		.loc 1 152 9 is_stmt 1
+ 152:src/trapHandler.cpp ****     } else {
+ 752              		.loc 1 152 22 is_stmt 0
+ 753 0340 833704F8 		ld	a5,-128(s0)
+ 754              	.LVL58:
+ 755              	.LBB64:
+ 756              	.LBB65:
+ 121:src/../h/riscv.hpp **** }
+ 757              		.loc 2 121 5 is_stmt 1
+ 121:src/../h/riscv.hpp **** }
+ 758              		.loc 2 121 65 is_stmt 0
+ 759              	#APP
+ 760              	# 121 "src/../h/riscv.hpp" 1
+ 122:src/../h/riscv.hpp **** 
+ 761              		csrw sepc, a5
+ 762              	# 0 "" 2
+ 763              		.loc 2 122 1
+ 764              	#NO_APP
+GAS LISTING /tmp/cct3UDKc.s 			page 25
+
+
+ 765 0348 6FF0DFE2 		j	.L1
+ 766              	.LBE65:
+ 767              	.LBE64:
+ 768              	.LBE57:
+ 769              	.LBE68:
+ 770              	.LBE95:
+ 771              	.LBE99:
+ 772              		.cfi_endproc
+ 773              	.LFE47:
+ 775              	.Letext0:
+ 776              		.file 4 "src/../h/../lib/hw.h"
+ 777              		.file 5 "src/../h/mem.hpp"
+ 778              		.file 6 "src/../h/../h/list.hpp"
+ 779              		.file 7 "src/../h/../h/sem.hpp"
+ 780              		.file 8 "src/../lib/console.h"
+ 781              		.file 9 "src/../h/print.hpp"
+GAS LISTING /tmp/cct3UDKc.s 			page 26
+
+
+DEFINED SYMBOLS
+                            *ABS*:0000000000000000 trapHandler.cpp
+     /tmp/cct3UDKc.s:23     .text:0000000000000000 handleSupervisorTrap
+     /tmp/cct3UDKc.s:27     .text:0000000000000000 .L0 
+     /tmp/cct3UDKc.s:29     .text:0000000000000000 .L0 
+     /tmp/cct3UDKc.s:30     .text:0000000000000004 .L0 
+     /tmp/cct3UDKc.s:35     .text:0000000000000014 .L0 
+     /tmp/cct3UDKc.s:36     .text:0000000000000014 .L0 
+     /tmp/cct3UDKc.s:37     .text:0000000000000014 .L0 
+     /tmp/cct3UDKc.s:38     .text:0000000000000014 .L0 
+     /tmp/cct3UDKc.s:40     .text:0000000000000018 .L0 
+     /tmp/cct3UDKc.s:46     .text:000000000000001c .L0 
+     /tmp/cct3UDKc.s:47     .text:000000000000001c .L0 
+     /tmp/cct3UDKc.s:48     .text:000000000000001c .L0 
+  src/../h/riscv.hpp:103    .text:000000000000001c .L0 
+     /tmp/cct3UDKc.s:56     .text:0000000000000024 .L0 
+     /tmp/cct3UDKc.s:57     .text:0000000000000024 .L0 
+     /tmp/cct3UDKc.s:61     .text:0000000000000028 .L0 
+     /tmp/cct3UDKc.s:64     .text:000000000000002c .L0 
+     /tmp/cct3UDKc.s:65     .text:000000000000002c .L0 
+     /tmp/cct3UDKc.s:67     .text:0000000000000030 .L0 
+     /tmp/cct3UDKc.s:70     .text:0000000000000038 .L0 
+     /tmp/cct3UDKc.s:72     .text:000000000000003c .L0 
+     /tmp/cct3UDKc.s:78     .text:0000000000000044 .L0 
+     /tmp/cct3UDKc.s:79     .text:0000000000000044 .L0 
+     /tmp/cct3UDKc.s:81     .text:0000000000000048 .L0 
+     /tmp/cct3UDKc.s:91     .text:0000000000000058 .L0 
+     /tmp/cct3UDKc.s:92     .text:0000000000000058 .L0 
+     /tmp/cct3UDKc.s:94     .text:000000000000005c .L0 
+     /tmp/cct3UDKc.s:102    .text:000000000000006c .L0 
+     /tmp/cct3UDKc.s:103    .text:000000000000006c .L0 
+     /tmp/cct3UDKc.s:104    .text:000000000000006c .L0 
+  src/../h/riscv.hpp:115    .text:000000000000006c .L0 
+     /tmp/cct3UDKc.s:112    .text:0000000000000074 .L0 
+     /tmp/cct3UDKc.s:113    .text:0000000000000074 .L0 
+     /tmp/cct3UDKc.s:117    .text:0000000000000078 .L0 
+     /tmp/cct3UDKc.s:121    .text:000000000000007c .L0 
+     /tmp/cct3UDKc.s:122    .text:000000000000007c .L0 
+     /tmp/cct3UDKc.s:123    .text:000000000000007c .L0 
+  src/../h/riscv.hpp:193    .text:000000000000007c .L0 
+     /tmp/cct3UDKc.s:131    .text:0000000000000084 .L0 
+     /tmp/cct3UDKc.s:132    .text:0000000000000084 .L0 
+     /tmp/cct3UDKc.s:136    .text:0000000000000088 .L0 
+     /tmp/cct3UDKc.s:138    .text:000000000000008c .L0 
+     /tmp/cct3UDKc.s:139    .text:000000000000008c .L0 
+     /tmp/cct3UDKc.s:144    .text:000000000000009c .L0 
+     /tmp/cct3UDKc.s:145    .text:000000000000009c .L0 
+     /tmp/cct3UDKc.s:149    .text:00000000000000a8 .L0 
+     /tmp/cct3UDKc.s:150    .text:00000000000000a8 .L0 
+     /tmp/cct3UDKc.s:154    .text:00000000000000b8 .L0 
+     /tmp/cct3UDKc.s:155    .text:00000000000000b8 .L0 
+     /tmp/cct3UDKc.s:159    .text:00000000000000c4 .L0 
+     /tmp/cct3UDKc.s:160    .text:00000000000000c4 .L0 
+     /tmp/cct3UDKc.s:164    .text:00000000000000d4 .L0 
+     /tmp/cct3UDKc.s:165    .text:00000000000000d4 .L0 
+     /tmp/cct3UDKc.s:169    .text:00000000000000e0 .L0 
+     /tmp/cct3UDKc.s:170    .text:00000000000000e0 .L0 
+GAS LISTING /tmp/cct3UDKc.s 			page 27
+
+
+     /tmp/cct3UDKc.s:174    .text:00000000000000f0 .L0 
+     /tmp/cct3UDKc.s:175    .text:00000000000000f0 .L0 
+     /tmp/cct3UDKc.s:176    .text:00000000000000f0 .L0 
+     /tmp/cct3UDKc.s:177    .text:00000000000000f0 .L0 
+     /tmp/cct3UDKc.s:186    .text:0000000000000100 .L0 
+     /tmp/cct3UDKc.s:194    .text:0000000000000104 .L0 
+     /tmp/cct3UDKc.s:195    .text:0000000000000104 .L0 
+     /tmp/cct3UDKc.s:196    .text:0000000000000104 .L0 
+  src/../h/riscv.hpp:115    .text:0000000000000104 .L0 
+     /tmp/cct3UDKc.s:204    .text:000000000000010c .L0 
+     /tmp/cct3UDKc.s:205    .text:000000000000010c .L0 
+     /tmp/cct3UDKc.s:209    .text:0000000000000110 .L0 
+     /tmp/cct3UDKc.s:211    .text:0000000000000114 .L0 
+     /tmp/cct3UDKc.s:215    .text:0000000000000118 .L0 
+     /tmp/cct3UDKc.s:216    .text:0000000000000118 .L0 
+     /tmp/cct3UDKc.s:217    .text:0000000000000118 .L0 
+  src/../h/riscv.hpp:193    .text:0000000000000118 .L0 
+     /tmp/cct3UDKc.s:225    .text:0000000000000120 .L0 
+     /tmp/cct3UDKc.s:226    .text:0000000000000120 .L0 
+     /tmp/cct3UDKc.s:230    .text:0000000000000124 .L0 
+     /tmp/cct3UDKc.s:232    .text:0000000000000128 .L0 
+     /tmp/cct3UDKc.s:233    .text:0000000000000128 .L0 
+     /tmp/cct3UDKc.s:236    .text:000000000000012c .L0 
+     /tmp/cct3UDKc.s:335    .text:0000000000000150 .L0 
+     /tmp/cct3UDKc.s:337    .text:0000000000000150 .L0 
+     /tmp/cct3UDKc.s:338    .text:0000000000000150 .L0 
+     /tmp/cct3UDKc.s:339    .text:0000000000000150 .L0 
+     /tmp/cct3UDKc.s:341    .text:0000000000000154 .L0 
+     /tmp/cct3UDKc.s:345    .text:0000000000000160 .L0 
+     /tmp/cct3UDKc.s:346    .text:0000000000000160 .L0 
+     /tmp/cct3UDKc.s:352    .text:0000000000000164 .L0 
+     /tmp/cct3UDKc.s:353    .text:0000000000000164 .L0 
+     /tmp/cct3UDKc.s:354    .text:0000000000000164 .L0 
+     /tmp/cct3UDKc.s:359    .text:0000000000000168 .L0 
+  src/../h/riscv.hpp:199    .text:0000000000000168 .L0 
+     /tmp/cct3UDKc.s:369    .text:000000000000016c .L0 
+     /tmp/cct3UDKc.s:370    .text:000000000000016c .L0 
+     /tmp/cct3UDKc.s:375    .text:0000000000000170 .L0 
+  src/../h/riscv.hpp:121    .text:0000000000000170 .L0 
+     /tmp/cct3UDKc.s:388    .text:0000000000000174 .L0 
+     /tmp/cct3UDKc.s:389    .text:0000000000000178 .L0 
+     /tmp/cct3UDKc.s:390    .text:0000000000000178 .L0 
+     /tmp/cct3UDKc.s:392    .text:000000000000017c .L0 
+     /tmp/cct3UDKc.s:393    .text:000000000000017c .L0 
+     /tmp/cct3UDKc.s:395    .text:0000000000000180 .L0 
+     /tmp/cct3UDKc.s:398    .text:0000000000000184 .L0 
+     /tmp/cct3UDKc.s:400    .text:0000000000000188 .L0 
+     /tmp/cct3UDKc.s:404    .text:000000000000018c .L0 
+     /tmp/cct3UDKc.s:409    .text:000000000000018c .L0 
+     /tmp/cct3UDKc.s:411    .text:000000000000018c .L0 
+     /tmp/cct3UDKc.s:412    .text:000000000000018c .L0 
+     /tmp/cct3UDKc.s:413    .text:000000000000018c .L0 
+     /tmp/cct3UDKc.s:417    .text:0000000000000198 .L0 
+     /tmp/cct3UDKc.s:418    .text:0000000000000198 .L0 
+     /tmp/cct3UDKc.s:420    .text:000000000000019c .L0 
+     /tmp/cct3UDKc.s:425    .text:00000000000001a0 .L0 
+     /tmp/cct3UDKc.s:427    .text:00000000000001a0 .L0 
+GAS LISTING /tmp/cct3UDKc.s 			page 28
+
+
+     /tmp/cct3UDKc.s:428    .text:00000000000001a0 .L0 
+     /tmp/cct3UDKc.s:429    .text:00000000000001a0 .L0 
+     /tmp/cct3UDKc.s:432    .text:00000000000001a4 .L0 
+     /tmp/cct3UDKc.s:433    .text:00000000000001a4 .L0 
+     /tmp/cct3UDKc.s:438    .text:00000000000001b4 .L0 
+     /tmp/cct3UDKc.s:440    .text:00000000000001b8 .L0 
+     /tmp/cct3UDKc.s:442    .text:00000000000001bc .L0 
+     /tmp/cct3UDKc.s:443    .text:00000000000001bc .L0 
+     /tmp/cct3UDKc.s:447    .text:00000000000001c4 .L0 
+     /tmp/cct3UDKc.s:448    .text:00000000000001c4 .L0 
+     /tmp/cct3UDKc.s:455    .text:00000000000001d0 .L0 
+     /tmp/cct3UDKc.s:456    .text:00000000000001d0 .L0 
+     /tmp/cct3UDKc.s:457    .text:00000000000001d0 .L0 
+     /tmp/cct3UDKc.s:458    .text:00000000000001d0 .L0 
+     /tmp/cct3UDKc.s:465    .text:00000000000001dc .L0 
+     /tmp/cct3UDKc.s:466    .text:00000000000001dc .L0 
+     /tmp/cct3UDKc.s:472    .text:00000000000001e4 .L0 
+     /tmp/cct3UDKc.s:473    .text:00000000000001e4 .L0 
+     /tmp/cct3UDKc.s:476    .text:00000000000001f0 .L0 
+     /tmp/cct3UDKc.s:477    .text:00000000000001f0 .L0 
+     /tmp/cct3UDKc.s:480    .text:00000000000001f8 .L0 
+     /tmp/cct3UDKc.s:484    .text:00000000000001fc .L0 
+     /tmp/cct3UDKc.s:485    .text:00000000000001fc .L0 
+     /tmp/cct3UDKc.s:486    .text:00000000000001fc .L0 
+     /tmp/cct3UDKc.s:487    .text:00000000000001fc .L0 
+     /tmp/cct3UDKc.s:490    .text:0000000000000208 .L0 
+     /tmp/cct3UDKc.s:491    .text:0000000000000208 .L0 
+     /tmp/cct3UDKc.s:494    .text:0000000000000210 .L0 
+     /tmp/cct3UDKc.s:498    .text:0000000000000214 .L0 
+     /tmp/cct3UDKc.s:500    .text:0000000000000214 .L0 
+     /tmp/cct3UDKc.s:501    .text:0000000000000214 .L0 
+     /tmp/cct3UDKc.s:502    .text:0000000000000214 .L0 
+     /tmp/cct3UDKc.s:505    .text:0000000000000218 .L0 
+     /tmp/cct3UDKc.s:506    .text:0000000000000218 .L0 
+     /tmp/cct3UDKc.s:510    .text:0000000000000224 .L0 
+     /tmp/cct3UDKc.s:512    .text:0000000000000228 .L0 
+     /tmp/cct3UDKc.s:514    .text:000000000000022c .L0 
+     /tmp/cct3UDKc.s:515    .text:000000000000022c .L0 
+     /tmp/cct3UDKc.s:519    .text:0000000000000234 .L0 
+     /tmp/cct3UDKc.s:520    .text:0000000000000234 .L0 
+     /tmp/cct3UDKc.s:527    .text:0000000000000240 .L0 
+     /tmp/cct3UDKc.s:529    .text:0000000000000240 .L0 
+     /tmp/cct3UDKc.s:530    .text:0000000000000240 .L0 
+     /tmp/cct3UDKc.s:531    .text:0000000000000240 .L0 
+     /tmp/cct3UDKc.s:535    .text:000000000000024c .L0 
+     /tmp/cct3UDKc.s:536    .text:000000000000024c .L0 
+     /tmp/cct3UDKc.s:538    .text:0000000000000250 .L0 
+     /tmp/cct3UDKc.s:543    .text:0000000000000254 .L0 
+     /tmp/cct3UDKc.s:545    .text:0000000000000254 .L0 
+     /tmp/cct3UDKc.s:546    .text:0000000000000254 .L0 
+     /tmp/cct3UDKc.s:547    .text:0000000000000254 .L0 
+     /tmp/cct3UDKc.s:551    .text:0000000000000260 .L0 
+     /tmp/cct3UDKc.s:552    .text:0000000000000260 .L0 
+     /tmp/cct3UDKc.s:554    .text:0000000000000264 .L0 
+     /tmp/cct3UDKc.s:559    .text:0000000000000268 .L0 
+     /tmp/cct3UDKc.s:561    .text:0000000000000268 .L0 
+     /tmp/cct3UDKc.s:562    .text:0000000000000268 .L0 
+GAS LISTING /tmp/cct3UDKc.s 			page 29
+
+
+     /tmp/cct3UDKc.s:563    .text:0000000000000268 .L0 
+     /tmp/cct3UDKc.s:567    .text:0000000000000274 .L0 
+     /tmp/cct3UDKc.s:568    .text:0000000000000274 .L0 
+     /tmp/cct3UDKc.s:570    .text:0000000000000278 .L0 
+     /tmp/cct3UDKc.s:575    .text:000000000000027c .L0 
+     /tmp/cct3UDKc.s:577    .text:000000000000027c .L0 
+     /tmp/cct3UDKc.s:578    .text:000000000000027c .L0 
+     /tmp/cct3UDKc.s:579    .text:000000000000027c .L0 
+     /tmp/cct3UDKc.s:580    .text:000000000000027c .L0 
+     /tmp/cct3UDKc.s:585    .text:000000000000028c .L0 
+     /tmp/cct3UDKc.s:586    .text:000000000000028c .L0 
+     /tmp/cct3UDKc.s:588    .text:0000000000000290 .L0 
+     /tmp/cct3UDKc.s:593    .text:0000000000000294 .L0 
+     /tmp/cct3UDKc.s:595    .text:0000000000000294 .L0 
+     /tmp/cct3UDKc.s:596    .text:0000000000000294 .L0 
+     /tmp/cct3UDKc.s:597    .text:0000000000000294 .L0 
+     /tmp/cct3UDKc.s:598    .text:0000000000000294 .L0 
+     /tmp/cct3UDKc.s:603    .text:00000000000002a4 .L0 
+     /tmp/cct3UDKc.s:604    .text:00000000000002a4 .L0 
+     /tmp/cct3UDKc.s:606    .text:00000000000002a8 .L0 
+     /tmp/cct3UDKc.s:611    .text:00000000000002ac .L0 
+     /tmp/cct3UDKc.s:612    .text:00000000000002ac .L0 
+     /tmp/cct3UDKc.s:613    .text:00000000000002ac .L0 
+     /tmp/cct3UDKc.s:614    .text:00000000000002ac .L0 
+     /tmp/cct3UDKc.s:617    .text:00000000000002b4 .L0 
+     /tmp/cct3UDKc.s:619    .text:00000000000002b8 .L0 
+     /tmp/cct3UDKc.s:623    .text:00000000000002bc .L0 
+     /tmp/cct3UDKc.s:624    .text:00000000000002bc .L0 
+     /tmp/cct3UDKc.s:625    .text:00000000000002bc .L0 
+     /tmp/cct3UDKc.s:626    .text:00000000000002bc .L0 
+     /tmp/cct3UDKc.s:630    .text:00000000000002c8 .L0 
+     /tmp/cct3UDKc.s:634    .text:00000000000002cc .L0 
+     /tmp/cct3UDKc.s:635    .text:00000000000002cc .L0 
+     /tmp/cct3UDKc.s:638    .text:00000000000002cc .L0 
+     /tmp/cct3UDKc.s:639    .text:00000000000002cc .L0 
+     /tmp/cct3UDKc.s:640    .text:00000000000002cc .L0 
+     /tmp/cct3UDKc.s:646    .text:00000000000002dc .L0 
+     /tmp/cct3UDKc.s:649    .text:00000000000002e0 .L0 
+     /tmp/cct3UDKc.s:650    .text:00000000000002e0 .L0 
+     /tmp/cct3UDKc.s:653    .text:00000000000002e8 .L0 
+     /tmp/cct3UDKc.s:657    .text:00000000000002ec .L0 
+     /tmp/cct3UDKc.s:658    .text:00000000000002ec .L0 
+     /tmp/cct3UDKc.s:659    .text:00000000000002ec .L0 
+     /tmp/cct3UDKc.s:660    .text:00000000000002ec .L0 
+     /tmp/cct3UDKc.s:664    .text:00000000000002f8 .L0 
+     /tmp/cct3UDKc.s:665    .text:00000000000002f8 .L0 
+     /tmp/cct3UDKc.s:668    .text:0000000000000300 .L0 
+     /tmp/cct3UDKc.s:677    .text:0000000000000304 .L0 
+     /tmp/cct3UDKc.s:678    .text:0000000000000304 .L0 
+     /tmp/cct3UDKc.s:679    .text:0000000000000304 .L0 
+     /tmp/cct3UDKc.s:686    .text:000000000000030c .L0 
+     /tmp/cct3UDKc.s:696    .text:0000000000000310 .L0 
+     /tmp/cct3UDKc.s:697    .text:0000000000000310 .L0 
+     /tmp/cct3UDKc.s:698    .text:0000000000000310 .L0 
+  src/../h/riscv.hpp:115    .text:0000000000000310 .L0 
+     /tmp/cct3UDKc.s:706    .text:0000000000000318 .L0 
+     /tmp/cct3UDKc.s:707    .text:0000000000000318 .L0 
+GAS LISTING /tmp/cct3UDKc.s 			page 30
+
+
+     /tmp/cct3UDKc.s:711    .text:000000000000031c .L0 
+     /tmp/cct3UDKc.s:715    .text:0000000000000320 .L0 
+     /tmp/cct3UDKc.s:716    .text:0000000000000320 .L0 
+     /tmp/cct3UDKc.s:717    .text:0000000000000320 .L0 
+  src/../h/riscv.hpp:193    .text:0000000000000320 .L0 
+     /tmp/cct3UDKc.s:725    .text:0000000000000328 .L0 
+     /tmp/cct3UDKc.s:726    .text:0000000000000328 .L0 
+     /tmp/cct3UDKc.s:730    .text:000000000000032c .L0 
+     /tmp/cct3UDKc.s:732    .text:0000000000000330 .L0 
+     /tmp/cct3UDKc.s:733    .text:0000000000000330 .L0 
+     /tmp/cct3UDKc.s:736    .text:0000000000000338 .L0 
+     /tmp/cct3UDKc.s:737    .text:0000000000000338 .L0 
+     /tmp/cct3UDKc.s:742    .text:000000000000033c .L0 
+  src/../h/riscv.hpp:199    .text:000000000000033c .L0 
+     /tmp/cct3UDKc.s:752    .text:0000000000000340 .L0 
+     /tmp/cct3UDKc.s:753    .text:0000000000000340 .L0 
+     /tmp/cct3UDKc.s:758    .text:0000000000000344 .L0 
+  src/../h/riscv.hpp:121    .text:0000000000000344 .L0 
+     /tmp/cct3UDKc.s:765    .text:0000000000000348 .L0 
+     /tmp/cct3UDKc.s:772    .text:000000000000034c .L0 
+     /tmp/cct3UDKc.s:782    .text:000000000000034c .L0 
+     /tmp/cct3UDKc.s:8      .rodata.str1.8:0000000000000000 .LC0
+     /tmp/cct3UDKc.s:139    .text:000000000000008c .L0 
+     /tmp/cct3UDKc.s:11     .rodata.str1.8:0000000000000020 .LC1
+     /tmp/cct3UDKc.s:150    .text:00000000000000a8 .L0 
+     /tmp/cct3UDKc.s:14     .rodata.str1.8:0000000000000028 .LC2
+     /tmp/cct3UDKc.s:160    .text:00000000000000c4 .L0 
+     /tmp/cct3UDKc.s:17     .rodata.str1.8:0000000000000038 .LC3
+     /tmp/cct3UDKc.s:170    .text:00000000000000e0 .L0 
+     /tmp/cct3UDKc.s:248    .rodata:0000000000000000 .L7
+     /tmp/cct3UDKc.s:240    .text:0000000000000138 .L0 
+     /tmp/cct3UDKc.s:458    .text:00000000000001d0 .L0 
+     /tmp/cct3UDKc.s:473    .text:00000000000001e4 .L0 
+     /tmp/cct3UDKc.s:487    .text:00000000000001fc .L0 
+     /tmp/cct3UDKc.s:640    .text:00000000000002cc .L0 
+     /tmp/cct3UDKc.s:188    .text:0000000000000104 .L2
+     /tmp/cct3UDKc.s:669    .text:0000000000000304 .L28
+     /tmp/cct3UDKc.s:688    .text:0000000000000310 .L29
+     /tmp/cct3UDKc.s:382    .text:0000000000000174 .L1
+     /tmp/cct3UDKc.s:349    .text:0000000000000164 .L5
+     /tmp/cct3UDKc.s:445    .text:00000000000001c4 .L30
+     /tmp/cct3UDKc.s:517    .text:0000000000000234 .L31
+     /tmp/cct3UDKc.s:332    .text:0000000000000150 .L21
+     /tmp/cct3UDKc.s:403    .text:000000000000018c .L20
+     /tmp/cct3UDKc.s:422    .text:00000000000001a0 .L19
+     /tmp/cct3UDKc.s:452    .text:00000000000001d0 .L18
+     /tmp/cct3UDKc.s:482    .text:00000000000001fc .L17
+     /tmp/cct3UDKc.s:496    .text:0000000000000214 .L16
+     /tmp/cct3UDKc.s:524    .text:0000000000000240 .L15
+     /tmp/cct3UDKc.s:540    .text:0000000000000254 .L14
+     /tmp/cct3UDKc.s:556    .text:0000000000000268 .L13
+     /tmp/cct3UDKc.s:572    .text:000000000000027c .L12
+     /tmp/cct3UDKc.s:590    .text:0000000000000294 .L11
+     /tmp/cct3UDKc.s:608    .text:00000000000002ac .L10
+     /tmp/cct3UDKc.s:621    .text:00000000000002bc .L9
+     /tmp/cct3UDKc.s:632    .text:00000000000002cc .L8
+     /tmp/cct3UDKc.s:655    .text:00000000000002ec .L6
+GAS LISTING /tmp/cct3UDKc.s 			page 31
+
+
+     /tmp/cct3UDKc.s:2853   .debug_abbrev:0000000000000000 .Ldebug_abbrev0
+     /tmp/cct3UDKc.s:4532   .debug_str:0000000000000879 .LASF185
+     /tmp/cct3UDKc.s:4402   .debug_str:0000000000000517 .LASF186
+     /tmp/cct3UDKc.s:4330   .debug_str:000000000000030f .LASF187
+     /tmp/cct3UDKc.s:5      .text:0000000000000000 .Ltext0
+     /tmp/cct3UDKc.s:775    .text:000000000000034c .Letext0
+     /tmp/cct3UDKc.s:4222   .debug_line:0000000000000000 .Ldebug_line0
+     /tmp/cct3UDKc.s:4350   .debug_str:0000000000000395 .LASF0
+     /tmp/cct3UDKc.s:4372   .debug_str:000000000000045b .LASF1
+     /tmp/cct3UDKc.s:4472   .debug_str:000000000000070e .LASF2
+     /tmp/cct3UDKc.s:4326   .debug_str:0000000000000303 .LASF3
+     /tmp/cct3UDKc.s:4480   .debug_str:0000000000000751 .LASF4
+     /tmp/cct3UDKc.s:4358   .debug_str:00000000000003d9 .LASF5
+     /tmp/cct3UDKc.s:4242   .debug_str:0000000000000094 .LASF6
+     /tmp/cct3UDKc.s:4438   .debug_str:0000000000000614 .LASF7
+     /tmp/cct3UDKc.s:4364   .debug_str:0000000000000424 .LASF8
+     /tmp/cct3UDKc.s:4324   .debug_str:00000000000002f3 .LASF9
+     /tmp/cct3UDKc.s:4332   .debug_str:000000000000032d .LASF10
+     /tmp/cct3UDKc.s:4272   .debug_str:0000000000000182 .LASF11
+     /tmp/cct3UDKc.s:4314   .debug_str:00000000000002be .LASF12
+     /tmp/cct3UDKc.s:4280   .debug_str:00000000000001bf .LASF13
+     /tmp/cct3UDKc.s:4270   .debug_str:0000000000000172 .LASF14
+     /tmp/cct3UDKc.s:4516   .debug_str:0000000000000827 .LASF15
+     /tmp/cct3UDKc.s:4304   .debug_str:000000000000024b .LASF16
+     /tmp/cct3UDKc.s:4502   .debug_str:00000000000007cd .LASF17
+     /tmp/cct3UDKc.s:4432   .debug_str:00000000000005db .LASF22
+     /tmp/cct3UDKc.s:4400   .debug_str:000000000000050d .LASF18
+     /tmp/cct3UDKc.s:4246   .debug_str:00000000000000a6 .LASF20
+     /tmp/cct3UDKc.s:4522   .debug_str:000000000000083f .LASF19
+     /tmp/cct3UDKc.s:4312   .debug_str:000000000000029d .LASF21
+     /tmp/cct3UDKc.s:4256   .debug_str:0000000000000101 .LASF33
+     /tmp/cct3UDKc.s:4602   .debug_str:0000000000000b1f .LASF35
+     /tmp/cct3UDKc.s:4360   .debug_str:00000000000003eb .LASF79
+     /tmp/cct3UDKc.s:4474   .debug_str:000000000000071c .LASF81
+     /tmp/cct3UDKc.s:4564   .debug_str:0000000000000a0c .LASF82
+     /tmp/cct3UDKc.s:4546   .debug_str:0000000000000991 .LASF37
+     /tmp/cct3UDKc.s:4436   .debug_str:00000000000005f7 .LASF39
+     /tmp/cct3UDKc.s:4250   .debug_str:00000000000000cd .LASF23
+     /tmp/cct3UDKc.s:4412   .debug_str:000000000000055a .LASF24
+     /tmp/cct3UDKc.s:4594   .debug_str:0000000000000adc .LASF25
+     /tmp/cct3UDKc.s:4300   .debug_str:0000000000000239 .LASF26
+     /tmp/cct3UDKc.s:4394   .debug_str:00000000000004de .LASF27
+     /tmp/cct3UDKc.s:4596   .debug_str:0000000000000af5 .LASF28
+     /tmp/cct3UDKc.s:4576   .debug_str:0000000000000a7c .LASF29
+     /tmp/cct3UDKc.s:4458   .debug_str:00000000000006aa .LASF146
+     /tmp/cct3UDKc.s:4378   .debug_str:000000000000047c .LASF30
+     /tmp/cct3UDKc.s:4308   .debug_str:000000000000027d .LASF31
+     /tmp/cct3UDKc.s:4588   .debug_str:0000000000000ab6 .LASF32
+     /tmp/cct3UDKc.s:4338   .debug_str:000000000000034d .LASF34
+     /tmp/cct3UDKc.s:4346   .debug_str:0000000000000377 .LASF36
+     /tmp/cct3UDKc.s:4560   .debug_str:00000000000009fe .LASF41
+     /tmp/cct3UDKc.s:4550   .debug_str:00000000000009a9 .LASF43
+     /tmp/cct3UDKc.s:4468   .debug_str:00000000000006fa .LASF38
+     /tmp/cct3UDKc.s:4426   .debug_str:00000000000005af .LASF40
+     /tmp/cct3UDKc.s:4450   .debug_str:0000000000000672 .LASF42
+     /tmp/cct3UDKc.s:4454   .debug_str:0000000000000683 .LASF44
+     /tmp/cct3UDKc.s:4420   .debug_str:000000000000058f .LASF45
+GAS LISTING /tmp/cct3UDKc.s 			page 32
+
+
+     /tmp/cct3UDKc.s:4366   .debug_str:0000000000000437 .LASF46
+     /tmp/cct3UDKc.s:4584   .debug_str:0000000000000aa6 .LASF47
+     /tmp/cct3UDKc.s:4540   .debug_str:000000000000096c .LASF48
+     /tmp/cct3UDKc.s:4416   .debug_str:0000000000000582 .LASF49
+     /tmp/cct3UDKc.s:4424   .debug_str:000000000000059b .LASF50
+     /tmp/cct3UDKc.s:4384   .debug_str:00000000000004a3 .LASF51
+     /tmp/cct3UDKc.s:4456   .debug_str:0000000000000696 .LASF52
+     /tmp/cct3UDKc.s:4604   .debug_str:0000000000000b3b .LASF53
+     /tmp/cct3UDKc.s:4356   .debug_str:00000000000003c5 .LASF54
+     /tmp/cct3UDKc.s:4512   .debug_str:0000000000000813 .LASF55
+     /tmp/cct3UDKc.s:4484   .debug_str:000000000000075d .LASF56
+     /tmp/cct3UDKc.s:4486   .debug_str:0000000000000770 .LASF57
+     /tmp/cct3UDKc.s:4274   .debug_str:0000000000000191 .LASF58
+     /tmp/cct3UDKc.s:4298   .debug_str:0000000000000233 .LASF59
+     /tmp/cct3UDKc.s:4344   .debug_str:0000000000000365 .LASF60
+     /tmp/cct3UDKc.s:4354   .debug_str:00000000000003bf .LASF61
+     /tmp/cct3UDKc.s:4288   .debug_str:00000000000001f4 .LASF62
+     /tmp/cct3UDKc.s:4498   .debug_str:00000000000007bd .LASF63
+     /tmp/cct3UDKc.s:4478   .debug_str:000000000000073e .LASF64
+     /tmp/cct3UDKc.s:4322   .debug_str:00000000000002ec .LASF65
+     /tmp/cct3UDKc.s:4268   .debug_str:000000000000015f .LASF66
+     /tmp/cct3UDKc.s:4244   .debug_str:000000000000009b .LASF67
+     /tmp/cct3UDKc.s:4476   .debug_str:0000000000000726 .LASF68
+     /tmp/cct3UDKc.s:4470   .debug_str:0000000000000703 .LASF69
+     /tmp/cct3UDKc.s:4296   .debug_str:000000000000021b .LASF70
+     /tmp/cct3UDKc.s:4578   .debug_str:0000000000000a82 .LASF71
+     /tmp/cct3UDKc.s:4592   .debug_str:0000000000000ac6 .LASF72
+     /tmp/cct3UDKc.s:4572   .debug_str:0000000000000a54 .LASF137
+     /tmp/cct3UDKc.s:4398   .debug_str:00000000000004f7 .LASF139
+     /tmp/cct3UDKc.s:4452   .debug_str:0000000000000679 .LASF98
+     /tmp/cct3UDKc.s:4340   .debug_str:0000000000000358 .LASF73
+     /tmp/cct3UDKc.s:4440   .debug_str:0000000000000627 .LASF74
+     /tmp/cct3UDKc.s:4562   .debug_str:0000000000000a07 .LASF188
+     /tmp/cct3UDKc.s:4508   .debug_str:00000000000007fd .LASF75
+     /tmp/cct3UDKc.s:4418   .debug_str:000000000000058a .LASF76
+     /tmp/cct3UDKc.s:4406   .debug_str:0000000000000532 .LASF77
+     /tmp/cct3UDKc.s:4504   .debug_str:00000000000007e3 .LASF78
+     /tmp/cct3UDKc.s:4310   .debug_str:0000000000000286 .LASF80
+     /tmp/cct3UDKc.s:4462   .debug_str:00000000000006c2 .LASF83
+     /tmp/cct3UDKc.s:4342   .debug_str:000000000000035d .LASF84
+     /tmp/cct3UDKc.s:4528   .debug_str:0000000000000858 .LASF85
+     /tmp/cct3UDKc.s:4368   .debug_str:000000000000044a .LASF86
+     /tmp/cct3UDKc.s:4262   .debug_str:0000000000000120 .LASF87
+     /tmp/cct3UDKc.s:4386   .debug_str:00000000000004ab .LASF88
+     /tmp/cct3UDKc.s:4306   .debug_str:0000000000000261 .LASF89
+     /tmp/cct3UDKc.s:4434   .debug_str:00000000000005eb .LASF90
+     /tmp/cct3UDKc.s:4574   .debug_str:0000000000000a5e .LASF91
+     /tmp/cct3UDKc.s:4606   .debug_str:0000000000000b43 .LASF92
+     /tmp/cct3UDKc.s:4600   .debug_str:0000000000000b04 .LASF93
+     /tmp/cct3UDKc.s:4494   .debug_str:00000000000007ac .LASF94
+     /tmp/cct3UDKc.s:4362   .debug_str:0000000000000407 .LASF95
+     /tmp/cct3UDKc.s:4446   .debug_str:0000000000000654 .LASF96
+     /tmp/cct3UDKc.s:4232   .debug_str:0000000000000029 .LASF97
+     /tmp/cct3UDKc.s:4276   .debug_str:00000000000001a4 .LASF99
+     /tmp/cct3UDKc.s:4530   .debug_str:0000000000000871 .LASF114
+     /tmp/cct3UDKc.s:4524   .debug_str:0000000000000848 .LASF100
+     /tmp/cct3UDKc.s:4414   .debug_str:000000000000056b .LASF101
+GAS LISTING /tmp/cct3UDKc.s 			page 33
+
+
+     /tmp/cct3UDKc.s:4258   .debug_str:0000000000000106 .LASF102
+     /tmp/cct3UDKc.s:4552   .debug_str:00000000000009be .LASF103
+     /tmp/cct3UDKc.s:4396   .debug_str:00000000000004ea .LASF104
+     /tmp/cct3UDKc.s:4538   .debug_str:0000000000000953 .LASF105
+     /tmp/cct3UDKc.s:4348   .debug_str:000000000000038f .LASF106
+     /tmp/cct3UDKc.s:4224   .debug_str:0000000000000000 .LASF107
+     /tmp/cct3UDKc.s:4230   .debug_str:0000000000000021 .LASF108
+     /tmp/cct3UDKc.s:4428   .debug_str:00000000000005c4 .LASF109
+     /tmp/cct3UDKc.s:4554   .debug_str:00000000000009d5 .LASF110
+     /tmp/cct3UDKc.s:4388   .debug_str:00000000000004b3 .LASF111
+     /tmp/cct3UDKc.s:4464   .debug_str:00000000000006d9 .LASF112
+     /tmp/cct3UDKc.s:4352   .debug_str:00000000000003a2 .LASF113
+     /tmp/cct3UDKc.s:4586   .debug_str:0000000000000aae .LASF115
+     /tmp/cct3UDKc.s:4548   .debug_str:0000000000000997 .LASF116
+     /tmp/cct3UDKc.s:4514   .debug_str:000000000000081a .LASF117
+     /tmp/cct3UDKc.s:4566   .debug_str:0000000000000a28 .LASF118
+     /tmp/cct3UDKc.s:4430   .debug_str:00000000000005d6 .LASF189
+     /tmp/cct3UDKc.s:4374   .debug_str:000000000000046e .LASF119
+     /tmp/cct3UDKc.s:4466   .debug_str:00000000000006ea .LASF120
+     /tmp/cct3UDKc.s:4482   .debug_str:0000000000000758 .LASF121
+     /tmp/cct3UDKc.s:4236   .debug_str:000000000000006b .LASF122
+     /tmp/cct3UDKc.s:4448   .debug_str:000000000000065d .LASF164
+     /tmp/cct3UDKc.s:4228   .debug_str:000000000000001c .LASF123
+     /tmp/cct3UDKc.s:4520   .debug_str:000000000000083a .LASF124
+     /tmp/cct3UDKc.s:4496   .debug_str:00000000000007b7 .LASF125
+     /tmp/cct3UDKc.s:4370   .debug_str:0000000000000453 .LASF126
+     /tmp/cct3UDKc.s:4500   .debug_str:00000000000007c4 .LASF127
+     /tmp/cct3UDKc.s:4542   .debug_str:0000000000000980 .LASF128
+     /tmp/cct3UDKc.s:4582   .debug_str:0000000000000a9a .LASF129
+     /tmp/cct3UDKc.s:4580   .debug_str:0000000000000a8c .LASF130
+     /tmp/cct3UDKc.s:4488   .debug_str:0000000000000777 .LASF131
+     /tmp/cct3UDKc.s:4328   .debug_str:000000000000030a .LASF132
+     /tmp/cct3UDKc.s:4260   .debug_str:0000000000000112 .LASF133
+     /tmp/cct3UDKc.s:4380   .debug_str:0000000000000485 .LASF135
+     /tmp/cct3UDKc.s:4290   .debug_str:0000000000000206 .LASF134
+     /tmp/cct3UDKc.s:4278   .debug_str:00000000000001ac .LASF136
+     /tmp/cct3UDKc.s:4284   .debug_str:00000000000001df .LASF138
+     /tmp/cct3UDKc.s:4234   .debug_str:0000000000000043 .LASF140
+     /tmp/cct3UDKc.s:4526   .debug_str:0000000000000853 .LASF141
+     /tmp/cct3UDKc.s:4316   .debug_str:00000000000002cd .LASF142
+     /tmp/cct3UDKc.s:4252   .debug_str:00000000000000e6 .LASF143
+     /tmp/cct3UDKc.s:4266   .debug_str:0000000000000149 .LASF144
+     /tmp/cct3UDKc.s:4544   .debug_str:000000000000098a .LASF145
+     /tmp/cct3UDKc.s:4240   .debug_str:000000000000008a .LASF147
+     /tmp/cct3UDKc.s:4302   .debug_str:0000000000000240 .LASF148
+     /tmp/cct3UDKc.s:4390   .debug_str:00000000000004cc .LASF149
+     /tmp/cct3UDKc.s:4422   .debug_str:0000000000000596 .LASF150
+     /tmp/cct3UDKc.s:4558   .debug_str:00000000000009ef .LASF151
+     /tmp/cct3UDKc.s:4248   .debug_str:00000000000000c7 .LASF152
+     /tmp/cct3UDKc.s:4254   .debug_str:00000000000000f1 .LASF153
+     /tmp/cct3UDKc.s:4292   .debug_str:000000000000020f .LASF154
+     /tmp/cct3UDKc.s:4410   .debug_str:000000000000054b .LASF155
+     /tmp/cct3UDKc.s:4518   .debug_str:0000000000000833 .LASF156
+     /tmp/cct3UDKc.s:4510   .debug_str:0000000000000802 .LASF157
+     /tmp/cct3UDKc.s:4294   .debug_str:0000000000000214 .LASF158
+     /tmp/cct3UDKc.s:4490   .debug_str:0000000000000788 .LASF159
+     /tmp/cct3UDKc.s:4320   .debug_str:00000000000002e3 .LASF160
+GAS LISTING /tmp/cct3UDKc.s 			page 34
+
+
+     /tmp/cct3UDKc.s:4492   .debug_str:0000000000000799 .LASF161
+     /tmp/cct3UDKc.s:4382   .debug_str:000000000000049e .LASF162
+     /tmp/cct3UDKc.s:4226   .debug_str:0000000000000010 .LASF163
+     /tmp/cct3UDKc.s:4264   .debug_str:000000000000013d .LASF165
+     /tmp/cct3UDKc.s:4570   .debug_str:0000000000000a4d .LASF166
+     /tmp/cct3UDKc.s:4556   .debug_str:00000000000009e2 .LASF167
+     /tmp/cct3UDKc.s:4392   .debug_str:00000000000004d9 .LASF168
+     /tmp/cct3UDKc.s:4442   .debug_str:0000000000000631 .LASF169
+     /tmp/cct3UDKc.s:24     .text:0000000000000000 .LFB47
+     /tmp/cct3UDKc.s:773    .text:000000000000034c .LFE47
+     /tmp/cct3UDKc.s:4534   .debug_str:000000000000093d .LASF190
+     /tmp/cct3UDKc.s:3955   .debug_loc:0000000000000000 .LLST0
+     /tmp/cct3UDKc.s:4506   .debug_str:00000000000007f6 .LASF170
+     /tmp/cct3UDKc.s:4214   .debug_ranges:0000000000000000 .Ldebug_ranges0
+     /tmp/cct3UDKc.s:4536   .debug_str:000000000000094e .LASF171
+     /tmp/cct3UDKc.s:4336   .debug_str:0000000000000345 .LASF172
+     /tmp/cct3UDKc.s:4376   .debug_str:0000000000000474 .LASF173
+     /tmp/cct3UDKc.s:3977   .debug_loc:000000000000005f .LLST5
+     /tmp/cct3UDKc.s:336    .text:0000000000000150 .LBB76
+     /tmp/cct3UDKc.s:350    .text:0000000000000164 .LBE76
+     /tmp/cct3UDKc.s:4059   .debug_loc:00000000000001bd .LLST6
+     /tmp/cct3UDKc.s:343    .text:0000000000000160 .LVL12
+     /tmp/cct3UDKc.s:410    .text:000000000000018c .LBB77
+     /tmp/cct3UDKc.s:423    .text:00000000000001a0 .LBE77
+     /tmp/cct3UDKc.s:4066   .debug_loc:00000000000001e0 .LLST7
+     /tmp/cct3UDKc.s:415    .text:0000000000000198 .LVL20
+     /tmp/cct3UDKc.s:426    .text:00000000000001a0 .LBB78
+     /tmp/cct3UDKc.s:453    .text:00000000000001d0 .LBE78
+     /tmp/cct3UDKc.s:4590   .debug_str:0000000000000abf .LASF174
+     /tmp/cct3UDKc.s:4073   .debug_loc:0000000000000203 .LLST8
+     /tmp/cct3UDKc.s:436    .text:00000000000001b4 .LVL23
+     /tmp/cct3UDKc.s:499    .text:0000000000000214 .LBB81
+     /tmp/cct3UDKc.s:525    .text:0000000000000240 .LBE81
+     /tmp/cct3UDKc.s:4080   .debug_loc:0000000000000226 .LLST11
+     /tmp/cct3UDKc.s:508    .text:0000000000000224 .LVL32
+     /tmp/cct3UDKc.s:528    .text:0000000000000240 .LBB82
+     /tmp/cct3UDKc.s:541    .text:0000000000000254 .LBE82
+     /tmp/cct3UDKc.s:4087   .debug_loc:0000000000000249 .LLST12
+     /tmp/cct3UDKc.s:533    .text:000000000000024c .LVL34
+     /tmp/cct3UDKc.s:544    .text:0000000000000254 .LBB83
+     /tmp/cct3UDKc.s:557    .text:0000000000000268 .LBE83
+     /tmp/cct3UDKc.s:4094   .debug_loc:000000000000026c .LLST13
+     /tmp/cct3UDKc.s:549    .text:0000000000000260 .LVL36
+     /tmp/cct3UDKc.s:560    .text:0000000000000268 .LBB84
+     /tmp/cct3UDKc.s:573    .text:000000000000027c .LBE84
+     /tmp/cct3UDKc.s:4101   .debug_loc:000000000000028f .LLST14
+     /tmp/cct3UDKc.s:565    .text:0000000000000274 .LVL38
+     /tmp/cct3UDKc.s:576    .text:000000000000027c .LBB85
+     /tmp/cct3UDKc.s:591    .text:0000000000000294 .LBE85
+     /tmp/cct3UDKc.s:4108   .debug_loc:00000000000002b2 .LLST15
+     /tmp/cct3UDKc.s:4116   .debug_loc:00000000000002d7 .LLST16
+     /tmp/cct3UDKc.s:583    .text:000000000000028c .LVL40
+     /tmp/cct3UDKc.s:594    .text:0000000000000294 .LBB86
+     /tmp/cct3UDKc.s:609    .text:00000000000002ac .LBE86
+     /tmp/cct3UDKc.s:4123   .debug_loc:00000000000002fa .LLST17
+     /tmp/cct3UDKc.s:4131   .debug_loc:000000000000031f .LLST18
+     /tmp/cct3UDKc.s:601    .text:00000000000002a4 .LVL42
+GAS LISTING /tmp/cct3UDKc.s 			page 35
+
+
+     /tmp/cct3UDKc.s:192    .text:0000000000000104 .LBB71
+     /tmp/cct3UDKc.s:207    .text:0000000000000110 .LBE71
+     /tmp/cct3UDKc.s:213    .text:0000000000000118 .LBB73
+     /tmp/cct3UDKc.s:228    .text:0000000000000124 .LBE73
+     /tmp/cct3UDKc.s:461    .text:00000000000001dc .LBB79
+     /tmp/cct3UDKc.s:470    .text:00000000000001e4 .LBE79
+     /tmp/cct3UDKc.s:4138   .debug_loc:0000000000000342 .LLST9
+     /tmp/cct3UDKc.s:4146   .debug_loc:0000000000000366 .LLST10
+     /tmp/cct3UDKc.s:636    .text:00000000000002cc .LBB87
+     /tmp/cct3UDKc.s:644    .text:00000000000002dc .LBE87
+     /tmp/cct3UDKc.s:356    .text:0000000000000168 .LBB89
+     /tmp/cct3UDKc.s:367    .text:000000000000016c .LBE89
+     /tmp/cct3UDKc.s:4153   .debug_loc:0000000000000389 .LLST19
+     /tmp/cct3UDKc.s:372    .text:0000000000000170 .LBB91
+     /tmp/cct3UDKc.s:384    .text:0000000000000174 .LBE91
+     /tmp/cct3UDKc.s:4160   .debug_loc:00000000000003ac .LLST20
+     /tmp/cct3UDKc.s:478    .text:00000000000001f8 .LVL27
+     /tmp/cct3UDKc.s:492    .text:0000000000000210 .LVL29
+     /tmp/cct3UDKc.s:615    .text:00000000000002b4 .LVL44
+     /tmp/cct3UDKc.s:628    .text:00000000000002c8 .LVL46
+     /tmp/cct3UDKc.s:651    .text:00000000000002e8 .LVL49
+     /tmp/cct3UDKc.s:662    .text:00000000000002f8 .LVL51
+     /tmp/cct3UDKc.s:666    .text:0000000000000300 .LVL52
+     /tmp/cct3UDKc.s:692    .text:0000000000000310 .LBB57
+     /tmp/cct3UDKc.s:768    .text:000000000000034c .LBE57
+     /tmp/cct3UDKc.s:694    .text:0000000000000310 .LBB58
+     /tmp/cct3UDKc.s:709    .text:000000000000031c .LBE58
+     /tmp/cct3UDKc.s:713    .text:0000000000000320 .LBB60
+     /tmp/cct3UDKc.s:728    .text:000000000000032c .LBE60
+     /tmp/cct3UDKc.s:739    .text:000000000000033c .LBB62
+     /tmp/cct3UDKc.s:750    .text:0000000000000340 .LBE62
+     /tmp/cct3UDKc.s:4167   .debug_loc:00000000000003cf .LLST3
+     /tmp/cct3UDKc.s:755    .text:0000000000000344 .LBB64
+     /tmp/cct3UDKc.s:767    .text:000000000000034c .LBE64
+     /tmp/cct3UDKc.s:734    .text:0000000000000338 .LVL55
+     /tmp/cct3UDKc.s:98     .text:000000000000006c .LBB52
+     /tmp/cct3UDKc.s:181    .text:0000000000000100 .LBE52
+     /tmp/cct3UDKc.s:4334   .debug_str:000000000000033b .LASF175
+     /tmp/cct3UDKc.s:4174   .debug_loc:00000000000003f2 .LLST1
+     /tmp/cct3UDKc.s:4598   .debug_str:0000000000000afb .LASF176
+     /tmp/cct3UDKc.s:4183   .debug_loc:0000000000000418 .LLST2
+     /tmp/cct3UDKc.s:100    .text:000000000000006c .LBB53
+     /tmp/cct3UDKc.s:115    .text:0000000000000078 .LBE53
+     /tmp/cct3UDKc.s:119    .text:000000000000007c .LBB55
+     /tmp/cct3UDKc.s:134    .text:0000000000000088 .LBE55
+     /tmp/cct3UDKc.s:142    .text:000000000000009c .LVL2
+     /tmp/cct3UDKc.s:147    .text:00000000000000a8 .LVL3
+     /tmp/cct3UDKc.s:152    .text:00000000000000b8 .LVL4
+     /tmp/cct3UDKc.s:157    .text:00000000000000c4 .LVL5
+     /tmp/cct3UDKc.s:162    .text:00000000000000d4 .LVL6
+     /tmp/cct3UDKc.s:167    .text:00000000000000e0 .LVL7
+     /tmp/cct3UDKc.s:172    .text:00000000000000f0 .LVL8
+     /tmp/cct3UDKc.s:43     .text:000000000000001c .LBB47
+     /tmp/cct3UDKc.s:59     .text:0000000000000028 .LBE47
+     /tmp/cct3UDKc.s:675    .text:0000000000000304 .LBB66
+     /tmp/cct3UDKc.s:690    .text:0000000000000310 .LBE66
+     /tmp/cct3UDKc.s:4193   .debug_loc:000000000000043e .LLST4
+GAS LISTING /tmp/cct3UDKc.s 			page 36
+
+
+     /tmp/cct3UDKc.s:4318   .debug_str:00000000000002de .LASF191
+     /tmp/cct3UDKc.s:4568   .debug_str:0000000000000a48 .LASF177
+     /tmp/cct3UDKc.s:4404   .debug_str:000000000000052b .LASF178
+     /tmp/cct3UDKc.s:4286   .debug_str:00000000000001ed .LASF179
+     /tmp/cct3UDKc.s:4282   .debug_str:00000000000001cf .LASF180
+     /tmp/cct3UDKc.s:4408   .debug_str:0000000000000537 .LASF181
+     /tmp/cct3UDKc.s:4460   .debug_str:00000000000006b5 .LASF182
+     /tmp/cct3UDKc.s:4238   .debug_str:0000000000000077 .LASF183
+     /tmp/cct3UDKc.s:4444   .debug_str:0000000000000646 .LASF184
+     /tmp/cct3UDKc.s:28     .text:0000000000000000 .LVL0
+     /tmp/cct3UDKc.s:140    .text:0000000000000094 .LVL1
+     /tmp/cct3UDKc.s:396    .text:0000000000000180 .LVL18
+     /tmp/cct3UDKc.s:402    .text:000000000000018c .LVL19
+     /tmp/cct3UDKc.s:234    .text:000000000000012c .LVL10
+     /tmp/cct3UDKc.s:239    .text:0000000000000138 .LVL11
+     /tmp/cct3UDKc.s:421    .text:00000000000001a0 .LVL21
+     /tmp/cct3UDKc.s:451    .text:00000000000001d0 .LVL24
+     /tmp/cct3UDKc.s:468    .text:00000000000001e4 .LVL26
+     /tmp/cct3UDKc.s:481    .text:00000000000001fc .LVL28
+     /tmp/cct3UDKc.s:495    .text:0000000000000214 .LVL30
+     /tmp/cct3UDKc.s:523    .text:0000000000000240 .LVL33
+     /tmp/cct3UDKc.s:539    .text:0000000000000254 .LVL35
+     /tmp/cct3UDKc.s:555    .text:0000000000000268 .LVL37
+     /tmp/cct3UDKc.s:571    .text:000000000000027c .LVL39
+     /tmp/cct3UDKc.s:589    .text:0000000000000294 .LVL41
+     /tmp/cct3UDKc.s:607    .text:00000000000002ac .LVL43
+     /tmp/cct3UDKc.s:620    .text:00000000000002bc .LVL45
+     /tmp/cct3UDKc.s:631    .text:00000000000002cc .LVL47
+     /tmp/cct3UDKc.s:647    .text:00000000000002e0 .LVL48
+     /tmp/cct3UDKc.s:654    .text:00000000000002ec .LVL50
+     /tmp/cct3UDKc.s:348    .text:0000000000000164 .LVL13
+     /tmp/cct3UDKc.s:430    .text:00000000000001a4 .LVL22
+     /tmp/cct3UDKc.s:503    .text:0000000000000218 .LVL31
+     /tmp/cct3UDKc.s:460    .text:00000000000001dc .LVL25
+     /tmp/cct3UDKc.s:355    .text:0000000000000168 .LVL14
+     /tmp/cct3UDKc.s:364    .text:000000000000016c .LVL15
+     /tmp/cct3UDKc.s:371    .text:0000000000000170 .LVL16
+     /tmp/cct3UDKc.s:380    .text:0000000000000174 .LVL17
+     /tmp/cct3UDKc.s:738    .text:000000000000033c .LVL56
+     /tmp/cct3UDKc.s:747    .text:0000000000000340 .LVL57
+     /tmp/cct3UDKc.s:187    .text:0000000000000104 .LVL9
+     /tmp/cct3UDKc.s:674    .text:0000000000000304 .LVL53
+     /tmp/cct3UDKc.s:687    .text:0000000000000310 .LVL54
+     /tmp/cct3UDKc.s:783    .debug_info:0000000000000000 .Ldebug_info0
+     /tmp/cct3UDKc.s:190    .text:0000000000000104 .LBB70
+     /tmp/cct3UDKc.s:385    .text:0000000000000174 .LBE70
+     /tmp/cct3UDKc.s:406    .text:000000000000018c .LBB94
+     /tmp/cct3UDKc.s:671    .text:0000000000000304 .LBE94
+
+UNDEFINED SYMBOLS
+_Z12kprintStringPKc
+_Z13kprintIntegerm
+_ZN15MemoryAllocator9mem_allocEm
+_ZN15MemoryAllocator8mem_freeEPv
+_ZN3TCB12createThreadEPFvPvES0_
+_ZN3TCB7runningE
+_ZN3TCB16timeSliceCounterE
+GAS LISTING /tmp/cct3UDKc.s 			page 37
+
+
+_ZN3TCB8dispatchEv
+_ZN3Sem4openEj
+_ZN3Sem5closeEv
+_ZN3Sem4waitEv
+_ZN3Sem6signalEv
+_ZN3Sem6wait_nEj
+_ZN3Sem8signal_nEj
+__getc
+__putc
+_ZN3TCB4joinEPS_
+console_handler
